@@ -31,9 +31,9 @@ figure{margin:0}figcaption{font-size:13px;font-weight:600;margin-bottom:6px}figc
 .code{font:700 26px/1.2 ui-monospace,Consolas,monospace;text-align:center;letter-spacing:3px;padding:14px;border:2px dashed var(--pr);border-radius:10px}
 .pg{height:8px;background:var(--bd);border-radius:9px}.pg i{display:block;height:100%;width:25%;background:var(--pr);border-radius:9px}
 .op{border:1.5px solid var(--bd);border-radius:10px;padding:11px}
-</style></head><body><main>
+table{width:100%;border-collapse:collapse;background:var(--sf);border:1px solid var(--bd)}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);vertical-align:top;font-size:14px}th{color:var(--pr)}</style></head><body><main>
 <h1>MPAZ PsicoEvalúa · Requisitos y pantallas</h1>
-<p class="m">Guía de referencia para la app Android (Kotlin + Compose + Room). Todos los datos son ficticios. Los nombres de pantallas pueden usarse como rutas de navegación.</p>
+<p class="m">Guía de referencia para la app Android (Kotlin + Compose). Todos los datos son ficticios. La persistencia existe solo en el login (Room + DataStore); el resto de los datos vive en memoria. Los nombres de pantallas pueden usarse como rutas de navegación.</p>
 
 <h2>1. Requisitos funcionales</h2>
 <div class="cols"><div>
@@ -47,7 +47,7 @@ figure{margin:0}figcaption{font-size:13px;font-weight:600;margin-bottom:6px}figc
 <li><b>RF-07</b> Revisar las respuestas una vez finalizada la aplicación.</li>
 <li><b>RF-08</b> Consultar el puntaje de prueba solo si el instrumento lo permite.</li>
 <li><b>RF-09</b> Registrar una observación profesional ficticia.</li>
-<li><b>RF-10</b> Revisar el historial de aplicaciones y el registro de auditoría.</li>
+<li><b>RF-10</b> Revisar el historial de aplicaciones y el registro de auditoría de la sesión de uso actual.</li>
 </ul></div><div>
 <h3>Perfil estudiante</h3><ul>
 <li><b>RF-11</b> Ingresar con un código temporal.</li>
@@ -58,8 +58,8 @@ figure{margin:0}figcaption{font-size:13px;font-weight:600;margin-bottom:6px}figc
 <h3>Sistema</h3><ul>
 <li><b>RF-15</b> Calcular el puntaje con la regla propia del instrumento simulado.</li>
 <li><b>RF-16</b> Cambiar estados automáticamente según el avance.</li>
-<li><b>RF-17</b> Registrar fecha, hora, usuario y acción en cada consulta o modificación.</li>
-<li><b>RF-18</b> Cargar datos semilla ficticios al primer inicio.</li>
+<li><b>RF-17</b> Registrar fecha, hora, usuario y acción en cada consulta o modificación, en una lista en memoria (se reinicia al cerrar la app).</li>
+<li><b>RF-18</b> Cargar datos semilla ficticios en memoria cada vez que se inicia la app (instrumentos, estudiantes y aplicaciones de ejemplo). Solo la cuenta del psicólogo se siembra en Room, una única vez.</li>
 <li><b>RF-19</b> Persistencia en el login: la cuenta del psicólogo se guarda en Room (contraseña con hash BCrypt) y se valida contra esa base.</li>
 <li><b>RF-20</b> Sesión recordada: con «Mantener sesión iniciada», la app guarda el usuario y el rol en DataStore y entra directo a Inicio al reabrirse.</li>
 <li><b>RF-21</b> Cerrar sesión borra la sesión guardada; si la sesión caduca (8 h), se vuelve al login.</li>
@@ -77,7 +77,7 @@ figure{margin:0}figcaption{font-size:13px;font-weight:600;margin-bottom:6px}figc
 <li><b>Plataforma:</b> Android, teléfono y tableta, uso supervisado en la escuela.</li>
 <li><b>Sin permisos</b> de cámara, GPS, micrófono ni biometría.</li>
 <li><b>Datos:</b> 100 % ficticios; instrumentos propios, públicos o simulados; sin copiar pruebas protegidas.</li>
-<li><b>Persistencia local</b> con Room; sin conexión a sistemas reales.</li>
+<li><b>Persistencia solo para el login:</b> Room guarda únicamente la tabla de usuarios. Instrumentos, estudiantes, aplicaciones, respuestas, resultados, observaciones y auditoría se mantienen en memoria. Sin conexión a sistemas reales.</li>
 <li><b>Persistencia del login:</b> Room guarda usuarios; DataStore guarda solo ID, rol y fecha de inicio de sesión, nunca la contraseña.</li>
 <li><b>El estudiante no tiene sesión guardada:</b> su acceso es temporal y termina al finalizar.</li>
 </ul></div>
@@ -86,13 +86,29 @@ figure{margin:0}figcaption{font-size:13px;font-weight:600;margin-bottom:6px}figc
 <div class="flow"><b>Psicólogo:</b> Verificación de sesión → (sin sesión) Bienvenida → Login → Inicio → Nueva aplicación → Código → Monitor → Revisión → Observación<br>
 <b>Estudiante:</b> Bienvenida → Ingreso con código → Instrucciones → Preguntas → Finalización</div>
 
-<h2>4. Pantallas comunes</h2>
+<h2>4. Persistencia de datos</h2>
+<div style="overflow-x:auto"><table>
+<tr><th>Dato</th><th>Dónde vive</th><th>¿Sobrevive al cerrar la app?</th></tr>
+<tr><td>Cuenta del psicólogo (usuario + hash BCrypt)</td><td>Room, tabla <code>usuarios</code> (única tabla)</td><td>Sí</td></tr>
+<tr><td>Sesión: ID, rol y fecha de inicio</td><td>DataStore</td><td>Sí, hasta cerrar sesión o pasadas 8 h</td></tr>
+<tr><td>Instrumentos, preguntas y estudiantes ficticios</td><td>Memoria (datos semilla)</td><td>No: se recargan al iniciar</td></tr>
+<tr><td>Aplicaciones, códigos temporales, respuestas, puntajes y observaciones</td><td>Memoria (un repositorio único compartido)</td><td>No</td></tr>
+<tr><td>Registro de auditoría</td><td>Memoria</td><td>No</td></tr>
+</table></div>
+<h3>Consecuencias a considerar</h3><ul>
+<li>Psicólogo y estudiante usan el mismo dispositivo y la misma ejecución de la app: el código generado solo existe mientras la app siga abierta.</li>
+<li>Cerrar sesión borra solo la sesión de DataStore; no borra los datos en memoria, así el estudiante puede ingresar después con el código.</li>
+<li>Si el sistema cierra la app, se pierden aplicaciones y auditoría. Con «Mantener sesión iniciada» se entra a Inicio, pero con los datos semilla otra vez.</li>
+<li>Implementación: un repositorio en memoria (singleton creado en <code>AppContainer</code>) con <code>MutableStateFlow</code>; los ViewModel lo observan. Las entidades de datos son clases simples, sin <code>@Entity</code>, salvo <code>Usuario</code>.</li>
+<li>El estudiante nunca llega a las funciones de lectura de resultados del repositorio, solo a las de su aplicación asignada.</li>
+</ul>
+<h2>5. Pantallas comunes</h2>
 <div class="grid">
 <figure><figcaption>01 · Bienvenida<small>Elegir perfil</small></figcaption><div class="ph"><div class="bar">MPAZ PsicoEvalúa</div><div class="bd"><div class="m">Herramienta de apoyo supervisada. No emite diagnósticos.</div><div class="b">Soy psicólogo PIE</div><div class="b o">Soy estudiante (tengo código)</div><div class="m">Demo con datos ficticios</div></div></div></figure>
 <figure><figcaption>01b · Verificación de sesión<small>RF-20 · pantalla de arranque</small></figcaption><div class="ph"><div class="bar">MPAZ PsicoEvalúa</div><div class="bd" style="text-align:center"><div style="font-size:34px">⏳</div><div>Verificando sesión…</div><div class="cd m">Sesión válida → Inicio del psicólogo<br>Sin sesión o caducada → Bienvenida</div></div></div></figure>
 </div>
 
-<h2>5. Pantallas del psicólogo PIE</h2>
+<h2>6. Pantallas del psicólogo PIE</h2>
 <div class="grid">
 <figure><figcaption>02 · Login<small>RF-01</small></figcaption><div class="ph"><div class="bar">Acceso profesional</div><div class="bd"><div class="in">Usuario</div><div class="in">Contraseña ••••••</div><div class="r m"><span>☑ Mantener sesión iniciada</span></div><div class="b">Ingresar</div><div class="m er">Tras 3 intentos fallidos, bloqueo temporal.</div></div></div></figure>
 <figure><figcaption>03 · Inicio<small>Resumen y accesos</small></figcaption><div class="ph"><div class="bar">Hola, Psic. Demo</div><div class="bd"><div class="cd r"><span>Pendientes</span><b>2</b></div><div class="cd r"><span>En desarrollo</span><b>1</b></div><div class="cd r"><span>Finalizadas</span><b>3</b></div><div class="b">Nueva aplicación</div><div class="b o">Catálogo</div><div class="b o">Historial · Auditoría</div><div class="m er" style="text-align:center">Cerrar sesión</div></div></div></figure>
@@ -103,11 +119,11 @@ figure{margin:0}figcaption{font-size:13px;font-weight:600;margin-bottom:6px}figc
 <figure><figcaption>08 · Monitor de aplicaciones<small>RF-06</small></figcaption><div class="ph"><div class="bar">Aplicaciones</div><div class="bd"><div class="r m"><span class="t pr">Todas</span><span class="t">Pendientes</span><span class="t">Finalizadas</span></div><div class="cd"><div class="r"><b>EST-001</b><span class="t wn">En desarrollo</span></div><div class="pg"><i style="width:66%"></i></div><div class="m">8 de 12 respuestas</div></div><div class="cd r"><b>EST-002</b><span class="t pr">Finalizada</span></div><div class="cd r"><b>EST-003</b><span class="t ok">Revisada</span></div></div></div></figure>
 <figure><figcaption>09 · Respuestas y puntaje<small>RF-07, RF-08 · bloquear capturas</small></figcaption><div class="ph"><div class="bar">EST-002 · Revisión</div><div class="bd"><div class="m">Inicio 10:02 · Fin 10:14</div><div class="cd">P1 · Casi siempre<br>P2 · A veces<br>P3 · Nunca</div><div class="cd r"><b>Puntaje de prueba</b><b>24 / 48</b></div><div class="m wn">No es interpretación profesional.</div><div class="b">Marcar como revisada</div></div></div></figure>
 <figure><figcaption>10 · Observación<small>RF-09</small></figcaption><div class="ph"><div class="bar">Observación ficticia</div><div class="bd"><div class="in" style="height:90px">Escribe una observación de prueba…</div><div class="m">Se guarda con fecha, hora y usuario.</div><div class="b">Guardar</div></div></div></figure>
-<figure><figcaption>11 · Historial<small>RF-10</small></figcaption><div class="ph"><div class="bar">Historial</div><div class="bd"><div class="in">Buscar por estudiante o fecha</div><div class="cd r"><span>16-10 · Hábitos · EST-003</span><span class="t ok">Revisada</span></div><div class="cd r"><span>15-10 · Escala A · EST-002</span><span class="t pr">Finalizada</span></div><div class="cd r"><span>14-10 · Hábitos · EST-001</span><span class="t wn">Pendiente</span></div></div></div></figure>
-<figure><figcaption>12 · Registro de auditoría<small>RF-17</small></figcaption><div class="ph"><div class="bar">Auditoría</div><div class="bd"><div class="cd m">16-10 10:31 · psic.demo<br>Consultó respuestas EST-003</div><div class="cd m">16-10 10:33 · psic.demo<br>Guardó observación</div><div class="cd m">16-10 09:58 · psic.demo<br>Generó código K7M2…</div></div></div></figure>
+<figure><figcaption>11 · Historial<small>RF-10 · solo la sesión actual</small></figcaption><div class="ph"><div class="bar">Historial</div><div class="bd"><div class="in">Buscar por estudiante o fecha</div><div class="cd r"><span>16-10 · Hábitos · EST-003</span><span class="t ok">Revisada</span></div><div class="cd r"><span>15-10 · Escala A · EST-002</span><span class="t pr">Finalizada</span></div><div class="cd r"><span>14-10 · Hábitos · EST-001</span><span class="t wn">Pendiente</span></div></div></div></figure>
+<figure><figcaption>12 · Registro de auditoría<small>RF-17 · se reinicia al cerrar la app</small></figcaption><div class="ph"><div class="bar">Auditoría</div><div class="bd"><div class="cd m">16-10 10:31 · psic.demo<br>Consultó respuestas EST-003</div><div class="cd m">16-10 10:33 · psic.demo<br>Guardó observación</div><div class="cd m">16-10 09:58 · psic.demo<br>Generó código K7M2…</div></div></div></figure>
 </div>
 
-<h2>6. Pantallas del estudiante</h2>
+<h2>7. Pantallas del estudiante</h2>
 <div class="grid">
 <figure><figcaption>13 · Ingreso con código<small>RF-11</small></figcaption><div class="ph"><div class="bar">Ingresar</div><div class="bd"><div class="m" style="font-size:15px">Escribe el código que te dio tu psicólogo.</div><div class="in" style="font-size:18px">____ - ____</div><div class="b">Entrar</div></div></div></figure>
 <figure><figcaption>14 · Código inválido o vencido<small>RF-14</small></figcaption><div class="ph"><div class="bar">Ingresar</div><div class="bd"><div class="cd er">Este código no es válido o ya venció. Pide uno nuevo a tu psicólogo.</div><div class="b">Intentar de nuevo</div></div></div></figure>
