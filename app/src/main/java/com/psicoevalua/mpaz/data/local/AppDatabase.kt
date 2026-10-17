@@ -1,6 +1,10 @@
 package com.psicoevalua.mpaz.data.local
 
-/*
- * @Database(entities = [Usuario::class], version = 1) que extiende RoomDatabase.
- * Expone abstract fun usuarioDao(): UsuarioDao. Es la única tabla persistente; el resto vive en memoria.
- */
+import androidx.room.Database
+import androidx.room.RoomDatabase
+
+/** Base de datos de Room. Solo persiste la tabla de usuarios; todo lo demás vive en memoria. */
+@Database(entities = [Usuario::class], version = 1, exportSchema = false)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun usuarioDao(): UsuarioDao
+}
