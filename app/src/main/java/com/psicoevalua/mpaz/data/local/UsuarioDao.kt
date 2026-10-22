@@ -1,7 +1,21 @@
 package com.psicoevalua.mpaz.data.local
 
-/*
- * @Dao de Room para Usuario.
- * Debe tener: suspend fun buscarPorNombre(nombre: String): Usuario?, suspend fun buscarPorId(id: Long): Usuario?,
- * suspend fun insertar(usuario: Usuario), suspend fun contar(): Int (para sembrar una sola vez).
- */
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+
+@Dao
+interface UsuarioDao {
+    @Query("SELECT * FROM usuarios WHERE nombreUsuario = :nombre LIMIT 1")
+    suspend fun buscarPorNombre(nombre: String): Usuario?
+
+    @Query("SELECT * FROM usuarios WHERE id = :id LIMIT 1")
+    suspend fun buscarPorId(id: Long): Usuario?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertar(usuario: Usuario)
+
+    @Query("SELECT COUNT(*) FROM usuarios")
+    suspend fun contar(): Int
+}

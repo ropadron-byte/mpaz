@@ -1,7 +1,14 @@
 package com.psicoevalua.mpaz
 
-/*
- * Clase Application. Registrar en AndroidManifest (android:name=".MpazApplication").
- * Debe: crear una única instancia de AppContainer en onCreate() y exponerla (ej. val container).
- * Las ViewModel y MainActivity obtienen sus dependencias desde aquí.
- */
+import android.app.Application
+import com.psicoevalua.mpaz.di.AppContainer
+
+class MpazApplication : Application() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+    }
+}
