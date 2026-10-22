@@ -1,6 +1,4 @@
 package com.psicoevalua.mpaz.domain.model
 
-/*
- * data class Observacion(texto, fecha, hora, usuario) (RF-09).
- * Observación profesional ficticia; sin diagnósticos ni recomendaciones clínicas.
- */
+/** Observación profesional ficticia; sin diagnósticos ni recomendaciones clínicas. */
+data class Observacion(val texto: String, val fecha: String, val hora: String, val usuario: String)
