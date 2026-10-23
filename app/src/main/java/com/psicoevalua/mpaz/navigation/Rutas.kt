@@ -1,7 +1,34 @@
 package com.psicoevalua.mpaz.navigation
 
-/*
- * Constantes/sealed class con los nombres de ruta, iguales a las pantallas del documento:
- * Bienvenida, VerificacionSesion, Login, Inicio, Catalogo, Detalle/{id}, NuevaAplicacion, Codigo/{id}, Monitor,
- * Revision/{id}, Observacion/{id}, Historial, Auditoria, IngresoCodigo, Instrucciones, Pregunta/{n}, Finalizacion.
- */
+/** Nombres de ruta, iguales a las pantallas del documento. */
+object Rutas {
+    // Comunes
+    const val BIENVENIDA = "Bienvenida"
+    const val VERIFICACION_SESION = "VerificacionSesion"
+
+    // Psicólogo
+    const val LOGIN = "Login"
+    const val INICIO = "Inicio"
+    const val CATALOGO = "Catalogo"
+    const val DETALLE = "Detalle/{id}"
+    const val NUEVA_APLICACION = "NuevaAplicacion?instrumentoId={instrumentoId}"
+    const val CODIGO = "Codigo/{id}"
+    const val MONITOR = "Monitor"
+    const val REVISION = "Revision/{id}"
+    const val OBSERVACION = "Observacion/{id}"
+    const val HISTORIAL = "Historial"
+    const val AUDITORIA = "Auditoria"
+
+    // Estudiante
+    const val INGRESO_CODIGO = "IngresoCodigo"
+    const val INSTRUCCIONES = "Instrucciones"
+    const val PREGUNTA = "Pregunta/{n}"
+    const val FINALIZACION = "Finalizacion"
+
+    fun detalle(id: Int) = "Detalle/$id"
+    fun nuevaAplicacion(instrumentoId: Int? = null) =
+        if (instrumentoId == null) "NuevaAplicacion" else "NuevaAplicacion?instrumentoId=$instrumentoId"
+    fun codigo(id: Int) = "Codigo/$id"
+    fun revision(id: Int) = "Revision/$id"
+    fun observacion(id: Int) = "Observacion/$id"
+}

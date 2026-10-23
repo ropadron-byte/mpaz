@@ -1,6 +1,37 @@
 package com.psicoevalua.mpaz.ui.psicologo.observacion
 
-/*
- * Pantalla 10 · Observación (RF-09): campo de texto «Escribe una observación de prueba…» y botón «Guardar».
- * Aviso: se guarda con fecha, hora y usuario.
- */
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.psicoevalua.mpaz.ui.componentes.BotonGrande
+import com.psicoevalua.mpaz.ui.componentes.PantallaBase
+
+@Composable
+fun ObservacionScreen(vm: ObservacionViewModel, onVolver: () -> Unit, onGuardada: () -> Unit) {
+    val s by vm.estado.collectAsState()
+
+    PantallaBase("Observación ficticia", onVolver = onVolver) {
+        if (s.estudiante.isNotEmpty()) Text("Estudiante: ${s.estudiante}")
+        OutlinedTextField(
+            value = s.texto,
+            onValueChange = vm::onTexto,
+            label = { Text("Observación") },
+            placeholder = { Text("Escribe una observación de prueba…") },
+            minLines = 5,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp)
+        )
+        Text("${s.texto.length}/${ObservacionViewModel.MAX}", style = MaterialTheme.typography.bodySmall)
+        Text(
+            "Se guarda con fecha, hora y usuario. Usa solo información ficticia: no escribas datos reales.",
+            style = MaterialTheme.typography.bodySmall
+        )
+        BotonGrande("Guardar", onClick = { vm.guardar(onGuardada) }, enabled = s.puedeGuardar)
+    }
+}
