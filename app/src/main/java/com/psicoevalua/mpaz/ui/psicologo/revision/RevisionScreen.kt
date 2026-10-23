@@ -4,8 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,7 +12,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.psicoevalua.mpaz.core.formatoHora
 import com.psicoevalua.mpaz.domain.model.EstadoAplicacion
@@ -22,6 +20,7 @@ import com.psicoevalua.mpaz.ui.componentes.BotonGrande
 import com.psicoevalua.mpaz.ui.componentes.ChipEstado
 import com.psicoevalua.mpaz.ui.componentes.PantallaBase
 import com.psicoevalua.mpaz.ui.componentes.PantallaSegura
+import com.psicoevalua.mpaz.ui.componentes.Tarjeta
 import com.psicoevalua.mpaz.ui.componentes.VarianteBoton
 
 @Composable
@@ -29,6 +28,7 @@ fun RevisionScreen(vm: RevisionViewModel, onVolver: () -> Unit, onObservacion: (
     PantallaSegura() // bloquea capturas mientras se ven respuestas y puntaje
     val r by vm.revision.collectAsState()
     val revision = r
+    val suave = MaterialTheme.colorScheme.onSurfaceVariant
 
     PantallaBase(
         titulo = revision?.let { "${it.vista.estudiante.id} · Revisión" } ?: "Revisión",
@@ -48,48 +48,54 @@ fun RevisionScreen(vm: RevisionViewModel, onVolver: () -> Unit, onObservacion: (
 
         Text(inst.nombre, style = MaterialTheme.typography.titleMedium)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Estado:")
+            Text("Estado:", style = MaterialTheme.typography.bodyLarge)
             ChipEstado(app.estado)
         }
         Text(
             "Inicio ${app.inicio?.formatoHora() ?: "-"} · Fin ${app.fin?.formatoHora() ?: "-"}",
-            style = MaterialTheme.typography.bodySmall
+            style = MaterialTheme.typography.bodySmall,
+            color = suave
         )
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                inst.preguntas.forEachIndexed { n, p ->
-                    val respuesta = app.respuestas.firstOrNull { it.preguntaId == p.id }
-                    val texto = respuesta?.let { p.opciones.getOrNull(it.opcionIndex) } ?: "Sin respuesta"
-                    Column {
-                        Text("P${n + 1} · ${p.texto}", style = MaterialTheme.typography.bodySmall)
-                        Text(texto, fontWeight = FontWeight.Bold)
-                    }
+        Tarjeta(espaciado = 10.dp) {
+            inst.preguntas.forEachIndexed { n, p ->
+                val respuesta = app.respuestas.firstOrNull { it.preguntaId == p.id }
+                val texto = respuesta?.let { p.opciones.getOrNull(it.opcionIndex) } ?: "Sin respuesta"
+                if (n > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("P${n + 1} · ${p.texto}", style = MaterialTheme.typography.bodySmall, color = suave)
+                    Text(texto, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
 
         val puntaje = revision.puntaje
         if (puntaje != null) {
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Puntaje de prueba", fontWeight = FontWeight.Bold)
-                    Text("${puntaje.obtenido} / ${puntaje.maximo}", fontWeight = FontWeight.Bold)
+            Tarjeta {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Puntaje de prueba", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${puntaje.obtenido} / ${puntaje.maximo}",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
             AvisoPuntaje()
         } else {
-            Text("Este instrumento no permite calcular puntaje.", style = MaterialTheme.typography.bodySmall)
+            Text("Este instrumento no permite calcular puntaje.", style = MaterialTheme.typography.bodySmall, color = suave)
         }
 
         if (app.observaciones.isNotEmpty()) {
-            Text("Observaciones (ficticias)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text("Observaciones (ficticias)", style = MaterialTheme.typography.titleMedium)
             app.observaciones.forEach { o ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(o.texto)
-                        Text("${o.fecha} ${o.hora} · ${o.usuario}", style = MaterialTheme.typography.bodySmall)
-                    }
+                Tarjeta(espaciado = 4.dp) {
+                    Text(o.texto, style = MaterialTheme.typography.bodyLarge)
+                    Text("${o.fecha} ${o.hora} · ${o.usuario}", style = MaterialTheme.typography.bodySmall, color = suave)
                 }
             }
         }

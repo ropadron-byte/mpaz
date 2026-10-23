@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,12 +20,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,6 +32,7 @@ import com.psicoevalua.mpaz.ui.componentes.BotonGrande
 import com.psicoevalua.mpaz.ui.componentes.ChipEstado
 import com.psicoevalua.mpaz.ui.componentes.PantallaBase
 import com.psicoevalua.mpaz.ui.componentes.VarianteBoton
+import com.psicoevalua.mpaz.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -68,29 +65,29 @@ fun CodigoScreen(vm: CodigoViewModel, onVolver: () -> Unit, onMonitor: () -> Uni
             "${vista.instrumento.nombre} · ${vista.estudiante.id}",
             style = MaterialTheme.typography.titleMedium
         )
+        // El código es lo más importante de la pantalla: grande, en el color de marca y con aire entre letras.
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = MaterialTheme.shapes.medium,
             border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-            color = Color.Transparent,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
                 app.codigo,
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(vertical = Spacing.lg, horizontal = Spacing.md),
                 textAlign = TextAlign.Center,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontSize = 30.sp,
-                letterSpacing = 3.sp
+                style = MaterialTheme.typography.displayMedium.copy(letterSpacing = 4.sp),
+                color = MaterialTheme.colorScheme.primary
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Estado:")
+            Text("Estado:", style = MaterialTheme.typography.bodyLarge)
             ChipEstado(app.estado)
         }
         Text(
             if (vencido) "El código venció a las ${app.venceEn.formatoHora()}."
             else "Vence a las ${app.venceEn.formatoHora()} (30 min) · un solo uso.",
+            style = MaterialTheme.typography.bodyLarge,
             color = if (vencido) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
         )
 

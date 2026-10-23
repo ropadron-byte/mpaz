@@ -1,19 +1,16 @@
 package com.psicoevalua.mpaz.ui.psicologo.detalle
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.psicoevalua.mpaz.domain.model.EstadoInstrumento
 import com.psicoevalua.mpaz.ui.componentes.BotonGrande
 import com.psicoevalua.mpaz.ui.componentes.ChipEstado
 import com.psicoevalua.mpaz.ui.componentes.PantallaBase
+import com.psicoevalua.mpaz.ui.componentes.Tarjeta
 
 @Composable
 fun DetalleScreen(vm: DetalleViewModel, onVolver: () -> Unit, onAplicar: (Int) -> Unit) {
@@ -24,25 +21,27 @@ fun DetalleScreen(vm: DetalleViewModel, onVolver: () -> Unit, onAplicar: (Int) -
             return@PantallaBase
         }
         ChipEstado(i.estado)
-        Text("Tipo: ${i.tipo}")
-        Text("Nivel: ${i.nivelEdad} · ${i.minutos} min · ${i.preguntas.size} ítems")
-        Text("Escala: ${i.escalaTexto}")
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Tipo: ${i.tipo}", style = MaterialTheme.typography.bodyLarge)
+            Text("Nivel: ${i.nivelEdad} · ${i.minutos} min · ${i.preguntas.size} ítems", style = MaterialTheme.typography.bodyLarge)
+            Text("Escala: ${i.escalaTexto}", style = MaterialTheme.typography.bodyLarge)
+        }
 
-        Card(Modifier.fillMaxWidth()) {
+        Tarjeta {
             Text(
                 i.regla?.descripcion ?: "Este instrumento no permite calcular puntaje (falta autorización o licencia).",
-                modifier = Modifier.padding(12.dp)
+                style = MaterialTheme.typography.bodyMedium
             )
         }
 
-        Text("Instrucciones", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        Text(i.instrucciones)
+        Text("Instrucciones", style = MaterialTheme.typography.titleMedium)
+        Text(i.instrucciones, style = MaterialTheme.typography.bodyLarge)
 
         if (i.preguntas.isNotEmpty()) {
-            Text("Ítems", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    i.preguntas.forEachIndexed { n, p -> Text("${n + 1}. ${p.texto}") }
+            Text("Ítems", style = MaterialTheme.typography.titleMedium)
+            Tarjeta {
+                i.preguntas.forEachIndexed { n, p ->
+                    Text("${n + 1}. ${p.texto}", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -53,7 +52,11 @@ fun DetalleScreen(vm: DetalleViewModel, onVolver: () -> Unit, onAplicar: (Int) -
             enabled = i.estado == EstadoInstrumento.DISPONIBLE
         )
         if (i.estado != EstadoInstrumento.DISPONIBLE) {
-            Text("Solo se pueden aplicar instrumentos disponibles.", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Solo se pueden aplicar instrumentos disponibles.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

@@ -1,11 +1,13 @@
 package com.psicoevalua.mpaz.ui.componentes
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -29,21 +31,36 @@ fun <T : Any> SelectorDesplegable(
     modifier: Modifier = Modifier
 ) {
     var abierto by remember { mutableStateOf(false) }
+    val colores = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth()) {
         Text(etiqueta, style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(4.dp))
         Box {
             OutlinedButton(
                 onClick = { abierto = true },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, colores.onSurfaceVariant),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = colores.surface,
+                    contentColor = colores.onSurface
+                )
             ) {
-                Text(seleccionado?.let(texto) ?: "Seleccionar…", modifier = Modifier.weight(1f))
+                Text(
+                    seleccionado?.let(texto) ?: "Seleccionar…",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f)
+                )
                 Text("▾")
             }
-            DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            DropdownMenu(
+                expanded = abierto,
+                onDismissRequest = { abierto = false },
+                shape = MaterialTheme.shapes.medium
+            ) {
                 opciones.forEach { opcion ->
                     DropdownMenuItem(
-                        text = { Text(texto(opcion)) },
+                        text = { Text(texto(opcion), style = MaterialTheme.typography.bodyLarge) },
                         onClick = { onSeleccion(opcion); abierto = false }
                     )
                 }

@@ -1,11 +1,8 @@
 package com.psicoevalua.mpaz.ui.psicologo.inicio
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -14,10 +11,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.psicoevalua.mpaz.ui.componentes.BotonGrande
 import com.psicoevalua.mpaz.ui.componentes.PantallaBase
+import com.psicoevalua.mpaz.ui.componentes.Tarjeta
 import com.psicoevalua.mpaz.ui.componentes.VarianteBoton
 
 @Composable
@@ -48,21 +45,21 @@ fun InicioScreen(
             onClick = { vm.cerrarSesion(onSesionCerrada) },
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            Text("Cerrar sesión", color = MaterialTheme.colorScheme.error)
+            Text("Cerrar sesión", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
         }
     }
 }
 
 @Composable
 private fun Contador(titulo: String, cantidad: Int, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable { onClick() }) {
+    Tarjeta(onClick = onClick) {
         Row(
-            Modifier.fillMaxWidth().padding(16.dp),
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(titulo, style = MaterialTheme.typography.titleMedium)
-            Text("$cantidad", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("$cantidad", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

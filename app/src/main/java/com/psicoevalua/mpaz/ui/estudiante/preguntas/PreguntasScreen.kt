@@ -1,30 +1,42 @@
 package com.psicoevalua.mpaz.ui.estudiante.preguntas
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.psicoevalua.mpaz.ui.componentes.BarraProgreso
 import com.psicoevalua.mpaz.ui.componentes.BotonGrande
+import com.psicoevalua.mpaz.ui.componentes.MarcaCheck
 import com.psicoevalua.mpaz.ui.componentes.PantallaBase
 import com.psicoevalua.mpaz.ui.componentes.VarianteBoton
+import com.psicoevalua.mpaz.ui.theme.Motion
+import com.psicoevalua.mpaz.ui.theme.Spacing
 
 /** Pantalla 16 · Pregunta n de N (RF-12). Nunca muestra puntajes ni resultados. */
 @Composable
@@ -44,10 +56,7 @@ fun PreguntasScreen(vm: PreguntasViewModel, onFinalizada: () -> Unit, onSalir: (
     }
 
     PantallaBase("Pregunta ${s.indice + 1} de ${s.total}") {
-        LinearProgressIndicator(
-            progress = { (s.indice + 1).toFloat() / s.total },
-            modifier = Modifier.fillMaxWidth()
-        )
+        BarraProgreso((s.indice + 1).toFloat() / s.total)
         Text("«${pregunta.texto}»", style = MaterialTheme.typography.titleLarge)
         pregunta.opciones.forEachIndexed { i, texto ->
             Opcion(texto, seleccionada = s.opcionActual == i, onClick = { vm.elegir(i) })
@@ -72,19 +81,52 @@ fun PreguntasScreen(vm: PreguntasViewModel, onFinalizada: () -> Unit, onSalir: (
     }
 }
 
+/**
+ * Alternativa de respuesta. La selección se marca con el color de marca (Tinta), nunca
+ * con verde ni rojo: en una prueba psicológica no hay respuestas «correctas» ni «incorrectas»,
+ * y el color no debe insinuarlo. Tampoco rebota: la animación es corta y sobria.
+ */
 @Composable
 private fun Opcion(texto: String, seleccionada: Boolean, onClick: () -> Unit) {
-    val color = if (seleccionada) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-    OutlinedCard(
+    val c = MaterialTheme.colorScheme
+    val suave = tween<Color>(Motion.Rapido, easing = Motion.Estandar)
+
+    val fondo by animateColorAsState(
+        if (seleccionada) c.primary.copy(alpha = 0.08f).compositeOver(c.surface) else c.surface,
+        suave, label = "fondoOpcion"
+    )
+    val borde by animateColorAsState(if (seleccionada) c.primary else c.outline, suave, label = "bordeOpcion")
+    val escalaCheck by animateFloatAsState(
+        if (seleccionada) 1f else 0f,
+        tween(Motion.Rapido, easing = if (seleccionada) Motion.Entra else Motion.Sale),
+        label = "checkOpcion"
+    )
+    val relleno by animateColorAsState(if (seleccionada) c.primary else Color.Transparent, suave, label = "rellenoOpcion")
+
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .selectable(selected = seleccionada, onClick = onClick, role = Role.RadioButton),
-        border = BorderStroke(if (seleccionada) 2.dp else 1.dp, color)
+        shape = MaterialTheme.shapes.medium,
+        color = fondo,
+        border = BorderStroke(if (seleccionada) 2.dp else 1.dp, borde)
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = seleccionada, onClick = null)
-            Spacer(Modifier.width(12.dp))
+        Row(
+            Modifier.padding(horizontal = Spacing.md, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(relleno)
+                    .border(2.dp, if (seleccionada) c.primary else c.onSurfaceVariant, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                MarcaCheck(c.onPrimary, Modifier.size(16.dp).scale(escalaCheck), grosor = 2.dp)
+            }
             Text(texto, style = MaterialTheme.typography.bodyLarge)
         }
     }

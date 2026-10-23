@@ -17,6 +17,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.psicoevalua.mpaz.ui.componentes.BotonGrande
 import com.psicoevalua.mpaz.ui.componentes.PantallaBase
+import com.psicoevalua.mpaz.ui.componentes.coloresCampo
+import com.psicoevalua.mpaz.ui.componentes.formaCampo
 
 @Composable
 fun LoginScreen(vm: LoginViewModel, onVolver: () -> Unit, onExito: () -> Unit) {
@@ -26,11 +28,13 @@ fun LoginScreen(vm: LoginViewModel, onVolver: () -> Unit, onExito: () -> Unit) {
         OutlinedTextField(
             value = s.usuario, onValueChange = vm::onUsuario,
             label = { Text("Usuario") }, singleLine = true, enabled = !s.bloqueado,
+            shape = formaCampo(), colors = coloresCampo(),
             modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             value = s.clave, onValueChange = vm::onClave,
             label = { Text("Contraseña") }, singleLine = true, enabled = !s.bloqueado,
+            shape = formaCampo(), colors = coloresCampo(),
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth()
@@ -40,12 +44,13 @@ fun LoginScreen(vm: LoginViewModel, onVolver: () -> Unit, onExito: () -> Unit) {
             modifier = Modifier.fillMaxWidth().clickable { vm.onMantener(!s.mantener) }
         ) {
             Checkbox(checked = s.mantener, onCheckedChange = vm::onMantener)
-            Text("Mantener sesión iniciada")
+            Text("Mantener sesión iniciada", style = MaterialTheme.typography.bodyLarge)
         }
-        s.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        s.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
         if (s.bloqueado) {
             Text(
                 "Demasiados intentos fallidos. Intenta de nuevo en ${s.segundosBloqueo} s.",
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error
             )
         }
@@ -54,7 +59,7 @@ fun LoginScreen(vm: LoginViewModel, onVolver: () -> Unit, onExito: () -> Unit) {
             onClick = { vm.ingresar(onExito) },
             enabled = !s.cargando && !s.bloqueado
         )
-        Text("Tras 3 intentos fallidos, el acceso se bloquea temporalmente.", style = MaterialTheme.typography.bodySmall)
-        Text("Cuenta de prueba: psic.demo / demo1234", style = MaterialTheme.typography.bodySmall)
+        Text("Tras 3 intentos fallidos, el acceso se bloquea temporalmente.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Cuenta de prueba: psic.demo / demo1234", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
