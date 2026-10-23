@@ -1,5 +1,53 @@
 package com.psicoevalua.mpaz.ui.estudiante.ingreso
 
-/*
- * Normaliza el código con CodigoGenerator y lo valida con RepositorioEstudiante. Emite éxito o error (inválido / vencido / usado).
- */
+import androidx.lifecycle.ViewModel
+import com.psicoevalua.mpaz.core.CodigoGenerator
+import com.psicoevalua.mpaz.data.memory.RepositorioEstudiante
+import com.psicoevalua.mpaz.data.memory.ResultadoCodigo
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+data class IngresoUiState(val codigo: String = "", val error: String? = null)
+
+/** Normaliza el código con CodigoGenerator y lo valida con RepositorioEstudiante (solo ve el id de la aplicación). */
+class IngresoViewModel(
+    private val repositorio: RepositorioEstudiante,
+    private val codigos: CodigoGenerator
+) : ViewModel() {
+
+    private val _estado = MutableStateFlow(IngresoUiState())
+    val estado: StateFlow<IngresoUiState> = _estado.asStateFlow()
+
+    /** Deja solo letras y números en mayúscula (máx. 8) y agrega el guion: XXXX-XXXX. */
+    fun onCodigo(valor: String) {
+        val limpio = valor.filter { it.isLetterOrDigit() }.uppercase().take(8)
+        val formateado = if (limpio.length > 4) "${limpio.take(4)}-${limpio.drop(4)}" else limpio
+        _estado.update { it.copy(codigo = formateado, error = null) }
+    }
+
+    fun entrar(onValido: (Int) -> Unit) {
+        val texto = _estado.value.codigo
+        if (texto.isBlank()) {
+            _estado.update { it.copy(error = "Escribe el código que te dio tu psicólogo.") }
+            return
+        }
+        when (val r = repositorio.validarCodigo(codigos.normalizar(texto))) {
+            is ResultadoCodigo.Valido -> onValido(r.aplicacionId)
+            ResultadoCodigo.Invalido -> _estado.update {
+                it.copy(error = "Este código no es válido. Pide uno nuevo a tu psicólogo.")
+            }
+            ResultadoCodigo.Vencido -> _estado.update {
+                it.copy(error = "Este código ya venció. Pide uno nuevo a tu psicólogo.")
+            }
+            ResultadoCodigo.Usado -> _estado.update {
+                it.copy(error = "Este código ya se usó. Pide uno nuevo a tu psicólogo.")
+            }
+        }
+    }
+
+    fun reintentar() {
+        _estado.value = IngresoUiState()
+    }
+}

@@ -1,54 +1,46 @@
 package com.psicoevalua.mpaz.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.psicoevalua.mpaz.di.AppContainer
-import com.psicoevalua.mpaz.ui.componentes.BotonGrande
-import com.psicoevalua.mpaz.ui.componentes.PantallaBase
+import com.psicoevalua.mpaz.ui.comun.BienvenidaScreen
+import com.psicoevalua.mpaz.ui.comun.DestinoInicial
+import com.psicoevalua.mpaz.ui.comun.VerificacionSesionScreen
+import com.psicoevalua.mpaz.ui.comun.VerificacionSesionViewModel
 
 /**
- * NavHost con dos grafos: psicólogo y estudiante.
- *
- * TODO(compañero): reemplazar los marcadores temporales por las pantallas reales:
- *  - Bienvenida y VerificacionSesion (start destination final = VerificacionSesion)
- *  - Historial y Auditoria
- *  - grafo del estudiante (IngresoCodigo, Instrucciones, Pregunta/{n}, Finalizacion)
+ * NavHost con los grafos común, psicólogo y estudiante.
+ * Arranca en VerificacionSesion: con sesión válida va a Inicio; si no, a Bienvenida.
  */
 @Composable
 fun MpazNavHost(container: AppContainer) {
     val nav = rememberNavController()
 
-    NavHost(navController = nav, startDestination = Rutas.BIENVENIDA) {
-        // ── Grafo del psicólogo (pantallas 02 a 10) ──
+    NavHost(navController = nav, startDestination = Rutas.VERIFICACION_SESION) {
+        // 01b · Verificación de sesión (RF-20)
+        composable(Rutas.VERIFICACION_SESION) {
+            val vm = crearVm {
+                VerificacionSesionViewModel(container.sessionManager, container.usuarioDao, container.repositorioPsicologo)
+            }
+            VerificacionSesionScreen(vm, onDestino = { destino ->
+                nav.irLimpiando(if (destino == DestinoInicial.INICIO) Rutas.INICIO else Rutas.BIENVENIDA)
+            })
+        }
+
+        // 01 · Bienvenida
+        composable(Rutas.BIENVENIDA) {
+            BienvenidaScreen(
+                onPsicologo = { nav.navigate(Rutas.LOGIN) },
+                onEstudiante = { nav.navigate(Rutas.INGRESO_CODIGO) }
+            )
+        }
+
+        // Pantallas 02 a 12 del psicólogo
         psicologoGraph(nav, container)
 
-        // ── Marcadores temporales ──
-        composable(Rutas.BIENVENIDA) {
-            Column(
-                Modifier.fillMaxSize().padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text("Bienvenida (temporal)")
-                BotonGrande("Soy psicólogo PIE", onClick = { nav.navigate(Rutas.LOGIN) })
-            }
-        }
-        composable(Rutas.HISTORIAL) { Marcador("Historial (pantalla 11)") { nav.popBackStack() } }
-        composable(Rutas.AUDITORIA) { Marcador("Auditoría (pantalla 12)") { nav.popBackStack() } }
+        // Pantallas 13 a 17 del estudiante
+        estudianteGraph(nav, container)
     }
-}
-
-@Composable
-private fun Marcador(titulo: String, onVolver: () -> Unit) {
-    PantallaBase(titulo, onVolver = onVolver) { Text("Pendiente de implementar.") }
 }

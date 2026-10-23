@@ -21,8 +21,8 @@ object Rutas {
 
     // Estudiante
     const val INGRESO_CODIGO = "IngresoCodigo"
-    const val INSTRUCCIONES = "Instrucciones"
-    const val PREGUNTA = "Pregunta/{n}"
+    const val INSTRUCCIONES = "Instrucciones/{id}"
+    const val PREGUNTA = "Pregunta/{id}" // el número de pregunta se maneja dentro de la pantalla
     const val FINALIZACION = "Finalizacion"
 
     fun detalle(id: Int) = "Detalle/$id"
@@ -31,4 +31,6 @@ object Rutas {
     fun codigo(id: Int) = "Codigo/$id"
     fun revision(id: Int) = "Revision/$id"
     fun observacion(id: Int) = "Observacion/$id"
+    fun instrucciones(id: Int) = "Instrucciones/$id"
+    fun pregunta(id: Int) = "Pregunta/$id"
 }

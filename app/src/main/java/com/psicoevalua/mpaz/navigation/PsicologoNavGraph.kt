@@ -13,12 +13,16 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.psicoevalua.mpaz.di.AppContainer
+import com.psicoevalua.mpaz.ui.psicologo.auditoria.AuditoriaScreen
+import com.psicoevalua.mpaz.ui.psicologo.auditoria.AuditoriaViewModel
 import com.psicoevalua.mpaz.ui.psicologo.catalogo.CatalogoScreen
 import com.psicoevalua.mpaz.ui.psicologo.catalogo.CatalogoViewModel
 import com.psicoevalua.mpaz.ui.psicologo.codigo.CodigoScreen
 import com.psicoevalua.mpaz.ui.psicologo.codigo.CodigoViewModel
 import com.psicoevalua.mpaz.ui.psicologo.detalle.DetalleScreen
 import com.psicoevalua.mpaz.ui.psicologo.detalle.DetalleViewModel
+import com.psicoevalua.mpaz.ui.psicologo.historial.HistorialScreen
+import com.psicoevalua.mpaz.ui.psicologo.historial.HistorialViewModel
 import com.psicoevalua.mpaz.ui.psicologo.inicio.InicioScreen
 import com.psicoevalua.mpaz.ui.psicologo.inicio.InicioViewModel
 import com.psicoevalua.mpaz.ui.psicologo.login.LoginScreen
@@ -33,7 +37,7 @@ import com.psicoevalua.mpaz.ui.psicologo.revision.RevisionScreen
 import com.psicoevalua.mpaz.ui.psicologo.revision.RevisionViewModel
 
 /**
- * Pantallas 02 a 10 del psicólogo. Se registra en MpazNavHost con:
+ * Pantallas 02 a 12 del psicólogo. Se registra en MpazNavHost con:
  *     psicologoGraph(navController, container)
  * Las rutas de resultados (Revision, Observacion) solo existen aquí: el estudiante nunca llega a ellas.
  */
@@ -146,11 +150,27 @@ fun NavGraphBuilder.psicologoGraph(nav: NavHostController, container: AppContain
             ObservacionScreen(vm, onVolver = { nav.popBackStack() }, onGuardada = { nav.popBackStack() })
         }
     }
+
+    // 11 · Historial
+    composable(Rutas.HISTORIAL) {
+        Protegida(container, nav) {
+            val vm = crearVm { HistorialViewModel(repo) }
+            HistorialScreen(vm, onVolver = { nav.popBackStack() }, onRevisar = { nav.navigate(Rutas.revision(it)) })
+        }
+    }
+
+    // 12 · Registro de auditoría
+    composable(Rutas.AUDITORIA) {
+        Protegida(container, nav) {
+            val vm = crearVm { AuditoriaViewModel(repo) }
+            AuditoriaScreen(vm, onVolver = { nav.popBackStack() })
+        }
+    }
 }
 
 /** Protección por rol: sin psicólogo con sesión abierta, vuelve al login. */
 @Composable
-private fun Protegida(container: AppContainer, nav: NavHostController, contenido: @Composable () -> Unit) {
+internal fun Protegida(container: AppContainer, nav: NavHostController, contenido: @Composable () -> Unit) {
     val hayPsicologo = remember { container.repositorioPsicologo.usuarioActivo.value != null }
     if (hayPsicologo) {
         contenido()
@@ -160,7 +180,7 @@ private fun Protegida(container: AppContainer, nav: NavHostController, contenido
 }
 
 @Composable
-private inline fun <reified VM : ViewModel> crearVm(crossinline fabrica: () -> VM): VM =
+internal inline fun <reified VM : ViewModel> crearVm(crossinline fabrica: () -> VM): VM =
     viewModel<VM>(factory = viewModelFactory { initializer { fabrica() } })
 
 /** Navega a [ruta] borrando toda la pila anterior. */

@@ -174,6 +174,8 @@ class RepositorioEnMemoria(
         buscar(aplicacionId)?.let { app -> catalogo.firstOrNull { it.id == app.instrumentoId } }
 
     override fun comenzar(aplicacionId: Int) {
+        // Solo una aplicación pendiente puede comenzar (evita reabrir una ya iniciada o finalizada)
+        if (buscar(aplicacionId)?.estado != EstadoAplicacion.PENDIENTE) return
         actualizar(aplicacionId) {
             it.copy(estado = EstadoAplicacion.EN_DESARROLLO, usado = true, inicio = System.currentTimeMillis())
         }
