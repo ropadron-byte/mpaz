@@ -36,11 +36,13 @@ fun DetalleScreen(
             Text("Escala: ${i.escalaTexto}", style = MaterialTheme.typography.bodyLarge)
         }
 
+        val textoRegla = i.regla?.descripcion ?: when (i.estado) {
+            EstadoInstrumento.PENDIENTE_AUTORIZACION ->
+                "Este instrumento no permite calcular puntaje (falta autorización o licencia)."
+            else -> "Este instrumento no tiene una regla de puntaje definida."
+        }
         Tarjeta {
-            Text(
-                i.regla?.descripcion ?: "Este instrumento no permite calcular puntaje (falta autorización o licencia).",
-                style = MaterialTheme.typography.bodyMedium
-            )
+            Text(textoRegla, style = MaterialTheme.typography.bodyMedium)
         }
 
         Text("Instrucciones", style = MaterialTheme.typography.titleMedium)

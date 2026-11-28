@@ -1,19 +1,27 @@
 package com.psicoevalua.mpaz.ui.psicologo.formulario
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import com.psicoevalua.mpaz.domain.model.EstadoInstrumento
 import com.psicoevalua.mpaz.ui.componentes.BotonGrande
 import com.psicoevalua.mpaz.ui.componentes.PantallaBase
 import com.psicoevalua.mpaz.ui.componentes.SelectorDesplegable
+import com.psicoevalua.mpaz.ui.componentes.Tarjeta
+import com.psicoevalua.mpaz.ui.componentes.VarianteBoton
 import com.psicoevalua.mpaz.ui.componentes.coloresCampo
 import com.psicoevalua.mpaz.ui.componentes.formaCampo
 
@@ -49,6 +57,48 @@ fun FormularioInstrumentoScreen(
             },
             onSeleccion = vm::onEstado
         )
+
+        Text("Preguntas (${s.preguntas.size})", style = MaterialTheme.typography.titleMedium)
+
+        if (s.preguntasBloqueadas) {
+            Tarjeta {
+                Text(
+                    "Este instrumento ya tiene aplicaciones iniciadas o finalizadas, " +
+                            "por eso sus preguntas no se pueden cambiar. Los demás datos sí.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+
+        s.preguntas.forEachIndexed { n, p ->
+            key(p.id) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = p.texto,
+                        onValueChange = { vm.onPregunta(p.id, it) },
+                        label = { Text("Pregunta ${n + 1}") },
+                        enabled = !s.preguntasBloqueadas,
+                        minLines = 1,
+                        shape = formaCampo(),
+                        colors = coloresCampo(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (!s.preguntasBloqueadas) {
+                        TextButton(onClick = { vm.quitarPregunta(p.id) }) {
+                            Text("Quitar", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!s.preguntasBloqueadas) {
+            BotonGrande("Agregar pregunta", onClick = vm::agregarPregunta, variante = VarianteBoton.SECUNDARIO)
+        }
 
         s.error?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
