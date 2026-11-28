@@ -5,16 +5,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import com.psicoevalua.mpaz.domain.model.EstadoInstrumento
 import com.psicoevalua.mpaz.ui.componentes.BotonGrande
 import com.psicoevalua.mpaz.ui.componentes.ChipEstado
 import com.psicoevalua.mpaz.ui.componentes.PantallaBase
 import com.psicoevalua.mpaz.ui.componentes.Tarjeta
+import com.psicoevalua.mpaz.ui.componentes.VarianteBoton
 
 @Composable
-fun DetalleScreen(vm: DetalleViewModel, onVolver: () -> Unit, onAplicar: (Int) -> Unit) {
-    val i = vm.instrumento
+fun DetalleScreen(
+    vm: DetalleViewModel,
+    onVolver: () -> Unit,
+    onAplicar: (Int) -> Unit,
+    onEditar: (Int) -> Unit
+) {
+    val actual by vm.instrumento.collectAsState()
+    val i = actual
     PantallaBase(i?.nombre ?: "Instrumento", onVolver = onVolver) {
         if (i == null) {
             Text("No se encontró el instrumento.")
@@ -58,5 +67,6 @@ fun DetalleScreen(vm: DetalleViewModel, onVolver: () -> Unit, onAplicar: (Int) -
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        BotonGrande("Editar instrumento", onClick = { onEditar(i.id) }, variante = VarianteBoton.SECUNDARIO)
     }
 }

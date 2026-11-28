@@ -92,7 +92,12 @@ fun NavGraphBuilder.psicologoGraph(nav: NavHostController, container: AppContain
         val id = entry.arguments?.getInt("id") ?: -1
         Protegida(container, nav) {
             val vm = crearVm { DetalleViewModel(repo, id) }
-            DetalleScreen(vm, onVolver = { nav.popBackStack() }, onAplicar = { nav.navigate(Rutas.nuevaAplicacion(it)) })
+            DetalleScreen(
+                vm,
+                onVolver = { nav.popBackStack() },
+                onAplicar = { nav.navigate(Rutas.nuevaAplicacion(it)) },
+                onEditar = { nav.navigate(Rutas.formularioInstrumento(it)) }
+            )
         }
     }
 
