@@ -21,6 +21,8 @@ import com.psicoevalua.mpaz.ui.psicologo.codigo.CodigoScreen
 import com.psicoevalua.mpaz.ui.psicologo.codigo.CodigoViewModel
 import com.psicoevalua.mpaz.ui.psicologo.detalle.DetalleScreen
 import com.psicoevalua.mpaz.ui.psicologo.detalle.DetalleViewModel
+import com.psicoevalua.mpaz.ui.psicologo.formulario.FormularioInstrumentoScreen
+import com.psicoevalua.mpaz.ui.psicologo.formulario.FormularioInstrumentoViewModel
 import com.psicoevalua.mpaz.ui.psicologo.historial.HistorialScreen
 import com.psicoevalua.mpaz.ui.psicologo.historial.HistorialViewModel
 import com.psicoevalua.mpaz.ui.psicologo.inicio.InicioScreen
@@ -76,7 +78,12 @@ fun NavGraphBuilder.psicologoGraph(nav: NavHostController, container: AppContain
     composable(Rutas.CATALOGO) {
         Protegida(container, nav) {
             val vm = crearVm { CatalogoViewModel(repo) }
-            CatalogoScreen(vm, onVolver = { nav.popBackStack() }, onDetalle = { nav.navigate(Rutas.detalle(it)) })
+            CatalogoScreen(
+                vm,
+                onVolver = { nav.popBackStack() },
+                onDetalle = { nav.navigate(Rutas.detalle(it)) },
+                onNuevo = { nav.navigate(Rutas.formularioInstrumento()) }
+            )
         }
     }
 
@@ -88,6 +95,22 @@ fun NavGraphBuilder.psicologoGraph(nav: NavHostController, container: AppContain
             DetalleScreen(vm, onVolver = { nav.popBackStack() }, onAplicar = { nav.navigate(Rutas.nuevaAplicacion(it)) })
         }
     }
+
+        // Formulario de instrumento (crear o editar)
+        composable(
+            Rutas.FORMULARIO_INSTRUMENTO,
+            arguments = listOf(navArgument("instrumentoId") { type = NavType.IntType; defaultValue = -1 })
+        ) { entry ->
+            val id = entry.arguments?.getInt("instrumentoId")?.takeIf { it >= 0 }
+            Protegida(container, nav) {
+                val vm = crearVm { FormularioInstrumentoViewModel(repo, id) }
+                FormularioInstrumentoScreen(
+                    vm,
+                    onVolver = { nav.popBackStack() },
+                    onGuardado = { nav.popBackStack() }
+                )
+            }
+        }
 
     // 06 · Nueva aplicación (instrumentoId opcional)
     composable(

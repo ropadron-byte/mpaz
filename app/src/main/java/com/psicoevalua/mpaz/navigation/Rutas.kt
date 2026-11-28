@@ -19,6 +19,8 @@ object Rutas {
     const val HISTORIAL = "Historial"
     const val AUDITORIA = "Auditoria"
 
+    const val FORMULARIO_INSTRUMENTO = "FormularioInstrumento?instrumentoId={instrumentoId}"
+
     // Estudiante
     const val INGRESO_CODIGO = "IngresoCodigo"
     const val INSTRUCCIONES = "Instrucciones/{id}"
@@ -28,6 +30,10 @@ object Rutas {
     fun detalle(id: Int) = "Detalle/$id"
     fun nuevaAplicacion(instrumentoId: Int? = null) =
         if (instrumentoId == null) "NuevaAplicacion" else "NuevaAplicacion?instrumentoId=$instrumentoId"
+
+    fun formularioInstrumento(instrumentoId: Int? = null) =
+        if (instrumentoId == null) "FormularioInstrumento" else "FormularioInstrumento?instrumentoId=$instrumentoId"
+
     fun codigo(id: Int) = "Codigo/$id"
     fun revision(id: Int) = "Revision/$id"
     fun observacion(id: Int) = "Observacion/$id"
