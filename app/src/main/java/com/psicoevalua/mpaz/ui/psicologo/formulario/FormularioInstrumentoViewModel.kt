@@ -5,6 +5,7 @@ import com.psicoevalua.mpaz.data.memory.RepositorioPsicologo
 import com.psicoevalua.mpaz.domain.model.EstadoInstrumento
 import com.psicoevalua.mpaz.domain.model.Instrumento
 import com.psicoevalua.mpaz.domain.model.Pregunta
+import com.psicoevalua.mpaz.domain.model.ReglaPuntaje
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,7 @@ data class FormularioUiState(
     val instrucciones: String = "",
     val estado: EstadoInstrumento = EstadoInstrumento.NO_DISPONIBLE,
     val preguntas: List<Pregunta> = emptyList(),
+    val preguntasBloqueadas: Boolean = false,
     val error: String? = null
 ) {
     val minutosNumero: Int? get() = minutos.toIntOrNull()?.takeIf { it > 0 }
@@ -30,12 +32,22 @@ data class FormularioUiState(
 
 /**
  * Sirve para crear (instrumentoId = null) y para modificar un instrumento existente.
- * Al modificar se conservan las preguntas y la regla de puntaje que ya tenía.
+ * Si el instrumento ya tiene aplicaciones iniciadas, sus preguntas no se pueden cambiar:
+ * las respuestas ya guardadas dejarían de coincidir.
  */
 class FormularioInstrumentoViewModel(
     private val repositorio: RepositorioPsicologo,
     instrumentoId: Int?
 ) : ViewModel() {
+
+    companion object {
+        const val MAX_PREGUNTAS = 30
+        val OPCIONES_DEFECTO = listOf("Nunca", "A veces", "Casi siempre", "Siempre")
+        val REGLA_DEFECTO = ReglaPuntaje(
+            descripcion = "Cada opción suma de 1 a 4 puntos y se suman todos los ítems.",
+            puntosPorOpcion = listOf(1, 2, 3, 4)
+        )
+    }
 
     private val original: Instrumento? =
         instrumentoId?.let { id -> repositorio.instrumentos().firstOrNull { it.id == id } }
@@ -52,7 +64,8 @@ class FormularioInstrumentoViewModel(
                 escalaTexto = it.escalaTexto,
                 instrucciones = it.instrucciones,
                 estado = it.estado,
-                preguntas = it.preguntas
+                preguntas = it.preguntas,
+                preguntasBloqueadas = repositorio.tieneAplicacionesIniciadas(it.id)
             )
         } ?: FormularioUiState()
     )
@@ -66,15 +79,53 @@ class FormularioInstrumentoViewModel(
     fun onInstrucciones(v: String) = _estado.update { it.copy(instrucciones = v.take(400), error = null) }
     fun onEstado(v: EstadoInstrumento) = _estado.update { it.copy(estado = v, error = null) }
 
+    // ───────────── Preguntas ─────────────
+    fun agregarPregunta() = _estado.update { s ->
+        if (s.preguntasBloqueadas || s.preguntas.size >= MAX_PREGUNTAS) {
+            s
+        } else {
+            // Las preguntas nuevas usan las mismas opciones que las que ya existen
+            val opciones = s.preguntas.firstOrNull()?.opciones ?: OPCIONES_DEFECTO
+            val id = (s.preguntas.maxOfOrNull { it.id } ?: 0) + 1
+            s.copy(preguntas = s.preguntas + Pregunta(id, "", opciones), error = null)
+        }
+    }
+
+    fun onPregunta(id: Int, texto: String) = _estado.update { s ->
+        if (s.preguntasBloqueadas) s
+        else s.copy(
+            preguntas = s.preguntas.map { if (it.id == id) it.copy(texto = texto.take(200)) else it },
+            error = null
+        )
+    }
+
+    fun quitarPregunta(id: Int) = _estado.update { s ->
+        if (s.preguntasBloqueadas) s
+        else s.copy(preguntas = s.preguntas.filterNot { it.id == id }, error = null)
+    }
+
+    // ───────────── Guardar ─────────────
     fun guardar(onListo: () -> Unit) {
         val e = _estado.value
         val minutos = e.minutosNumero
         if (!e.puedeGuardar || minutos == null) return
 
+        if (e.preguntas.any { it.texto.isBlank() }) {
+            _estado.update { it.copy(error = "Hay preguntas sin texto. Complétalas o quítalas.") }
+            return
+        }
         if (e.estado == EstadoInstrumento.DISPONIBLE && e.preguntas.isEmpty()) {
             _estado.update { it.copy(error = "Para dejarlo disponible necesita al menos una pregunta.") }
             return
         }
+
+        // Sin aplicaciones iniciadas se renumeran las preguntas (1, 2, 3…) por si se quitó alguna
+        val preguntas = if (e.preguntasBloqueadas) e.preguntas
+        else e.preguntas.mapIndexed { i, p -> p.copy(id = i + 1, texto = p.texto.trim()) }
+
+        // Los instrumentos nuevos usan la regla por defecto, salvo que esperen autorización
+        val regla = original?.regla
+            ?: if (e.estado == EstadoInstrumento.PENDIENTE_AUTORIZACION) null else REGLA_DEFECTO
 
         val datos = Instrumento(
             id = original?.id ?: 0, // al crear, el repositorio asigna el id real
@@ -85,9 +136,9 @@ class FormularioInstrumentoViewModel(
             escalaTexto = e.escalaTexto.trim(),
             estado = e.estado,
             instrucciones = e.instrucciones.trim(),
-            preguntas = e.preguntas,
-            regla = original?.regla,
-            permitePuntaje = original?.permitePuntaje ?: false
+            preguntas = preguntas,
+            regla = regla,
+            permitePuntaje = regla != null
         )
 
         try {

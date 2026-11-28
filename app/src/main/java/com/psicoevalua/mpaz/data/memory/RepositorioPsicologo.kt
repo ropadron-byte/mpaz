@@ -29,6 +29,8 @@ interface RepositorioPsicologo {
     fun crearInstrumento(nuevo: Instrumento): Instrumento
     fun modificarInstrumento(editado: Instrumento)
 
+    fun tieneAplicacionesIniciadas(instrumentoId: Int): Boolean  // bloquea editar sus preguntas
+
     // Aplicaciones (monitor, historial y código)
     fun aplicaciones(): Flow<List<AplicacionVista>>
     fun aplicacion(id: Int): Flow<AplicacionVista?>

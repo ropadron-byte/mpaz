@@ -98,6 +98,9 @@ class RepositorioEnMemoria(
         auditar(usuario, "Modificó el instrumento ${editado.nombre}")
     }
 
+    override fun tieneAplicacionesIniciadas(instrumentoId: Int): Boolean =
+        _aplicaciones.value.any { it.instrumentoId == instrumentoId && it.estado != EstadoAplicacion.PENDIENTE }
+
     override fun detalleInstrumento(id: Int): Instrumento? {
         val usuario = exigirUsuario()
         val instrumento = catalogo.firstOrNull { it.id == id }
