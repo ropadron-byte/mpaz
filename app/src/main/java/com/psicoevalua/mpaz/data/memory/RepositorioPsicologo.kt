@@ -25,6 +25,9 @@ interface RepositorioPsicologo {
     fun instrumentos(): List<Instrumento>
     fun estudiantes(): List<Estudiante>
     fun detalleInstrumento(id: Int): Instrumento?  // registra la consulta
+    fun catalogo(): Flow<List<Instrumento>>        // se actualiza al crear o modificar
+    fun crearInstrumento(nuevo: Instrumento): Instrumento
+    fun modificarInstrumento(editado: Instrumento)
 
     // Aplicaciones (monitor, historial y código)
     fun aplicaciones(): Flow<List<AplicacionVista>>
