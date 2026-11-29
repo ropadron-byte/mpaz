@@ -6,11 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.psicoevalua.mpaz.ui.componentes.BotonGrande
 import com.psicoevalua.mpaz.ui.componentes.PantallaBase
+import com.psicoevalua.mpaz.ui.componentes.PantallaSegura
 import com.psicoevalua.mpaz.ui.componentes.Tarjeta
 
 /** Pantalla 15 · Instrucciones (RF-12). */
 @Composable
 fun InstruccionesScreen(vm: InstruccionesViewModel, onVolver: () -> Unit, onComenzar: () -> Unit) {
+    PantallaSegura() // el alumno no puede sacar capturas del contenido de la actividad
     val instrumento = vm.instrumento
 
     if (instrumento == null) {
