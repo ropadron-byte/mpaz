@@ -24,6 +24,7 @@ fun InicioScreen(
     onCatalogo: () -> Unit,
     onMonitor: () -> Unit,
     onHistorial: () -> Unit,
+    onResumen: () -> Unit,
     onAuditoria: () -> Unit,
     onSesionCerrada: () -> Unit
 ) {
@@ -37,6 +38,7 @@ fun InicioScreen(
         BotonGrande("Nueva aplicación", onNueva)
         BotonGrande("Catálogo de instrumentos", onCatalogo, variante = VarianteBoton.SECUNDARIO)
         BotonGrande("Monitor de aplicaciones", onMonitor, variante = VarianteBoton.SECUNDARIO)
+        BotonGrande("Resumen de resultados", onResumen, variante = VarianteBoton.SECUNDARIO)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BotonGrande("Historial", onHistorial, Modifier.weight(1f), variante = VarianteBoton.SECUNDARIO)
             BotonGrande("Auditoría", onAuditoria, Modifier.weight(1f), variante = VarianteBoton.SECUNDARIO)

@@ -19,6 +19,8 @@ object Rutas {
     const val HISTORIAL = "Historial"
     const val AUDITORIA = "Auditoria"
 
+    const val RESUMEN = "Resumen"
+
     const val FORMULARIO_INSTRUMENTO = "FormularioInstrumento?instrumentoId={instrumentoId}"
 
     // Estudiante
