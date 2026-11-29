@@ -25,6 +25,7 @@ fun InicioScreen(
     onMonitor: () -> Unit,
     onHistorial: () -> Unit,
     onResumen: () -> Unit,
+    onPerfil: () -> Unit,
     onAuditoria: () -> Unit,
     onSesionCerrada: () -> Unit
 ) {
@@ -43,6 +44,8 @@ fun InicioScreen(
             BotonGrande("Historial", onHistorial, Modifier.weight(1f), variante = VarianteBoton.SECUNDARIO)
             BotonGrande("Auditoría", onAuditoria, Modifier.weight(1f), variante = VarianteBoton.SECUNDARIO)
         }
+        BotonGrande("Mi perfil", onPerfil, variante = VarianteBoton.SECUNDARIO)
+
         TextButton(
             onClick = { vm.cerrarSesion(onSesionCerrada) },
             modifier = Modifier.align(Alignment.CenterHorizontally)

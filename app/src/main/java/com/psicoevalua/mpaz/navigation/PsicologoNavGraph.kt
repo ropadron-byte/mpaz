@@ -35,6 +35,8 @@ import com.psicoevalua.mpaz.ui.psicologo.nuevaaplicacion.NuevaAplicacionScreen
 import com.psicoevalua.mpaz.ui.psicologo.nuevaaplicacion.NuevaAplicacionViewModel
 import com.psicoevalua.mpaz.ui.psicologo.observacion.ObservacionScreen
 import com.psicoevalua.mpaz.ui.psicologo.observacion.ObservacionViewModel
+import com.psicoevalua.mpaz.ui.psicologo.perfil.PerfilScreen
+import com.psicoevalua.mpaz.ui.psicologo.perfil.PerfilViewModel
 import com.psicoevalua.mpaz.ui.psicologo.resumen.ResumenScreen
 import com.psicoevalua.mpaz.ui.psicologo.resumen.ResumenViewModel
 import com.psicoevalua.mpaz.ui.psicologo.revision.RevisionScreen
@@ -71,6 +73,7 @@ fun NavGraphBuilder.psicologoGraph(nav: NavHostController, container: AppContain
                 onMonitor = { nav.navigate(Rutas.MONITOR) },
                 onHistorial = { nav.navigate(Rutas.HISTORIAL) },
                 onResumen = { nav.navigate(Rutas.RESUMEN) },
+                onPerfil = { nav.navigate(Rutas.PERFIL_PSICOLOGO) },
                 onAuditoria = { nav.navigate(Rutas.AUDITORIA) },
                 onSesionCerrada = { nav.irLimpiando(Rutas.BIENVENIDA) }
             )
@@ -195,6 +198,18 @@ fun NavGraphBuilder.psicologoGraph(nav: NavHostController, container: AppContain
         Protegida(container, nav) {
             val vm = crearVm { ResumenViewModel(repo) }
             ResumenScreen(vm, onVolver = { nav.popBackStack() })
+        }
+    }
+
+    // Perfil del psicólogo
+    composable(Rutas.PERFIL_PSICOLOGO) {
+        Protegida(container, nav) {
+            val vm = crearVm { PerfilViewModel(repo, container.sessionManager) }
+            PerfilScreen(
+                vm,
+                onVolver = { nav.popBackStack() },
+                onSesionCerrada = { nav.irLimpiando(Rutas.BIENVENIDA) }
+            )
         }
     }
 

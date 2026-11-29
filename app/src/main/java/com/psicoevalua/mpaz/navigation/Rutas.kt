@@ -21,6 +21,8 @@ object Rutas {
 
     const val RESUMEN = "Resumen"
 
+    const val PERFIL_PSICOLOGO = "PerfilPsicologo"
+
     const val FORMULARIO_INSTRUMENTO = "FormularioInstrumento?instrumentoId={instrumentoId}"
 
     // Estudiante
