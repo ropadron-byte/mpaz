@@ -37,6 +37,13 @@ fun ObservacionScreen(vm: ObservacionViewModel, onVolver: () -> Unit, onGuardada
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        BotonGrande("Guardar", onClick = { vm.guardar(onGuardada) }, enabled = s.puedeGuardar)
+        s.error?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
+        BotonGrande(
+            texto = if (s.guardando) "Guardando…" else "Guardar",
+            onClick = { vm.guardar(onGuardada) },
+            enabled = s.puedeGuardar
+        )
     }
 }

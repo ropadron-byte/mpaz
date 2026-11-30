@@ -37,7 +37,7 @@ fun NavGraphBuilder.estudianteGraph(nav: NavHostController, container: AppContai
     // 15 · Instrucciones
     composable(Rutas.INSTRUCCIONES, arguments = idEntero) { entry ->
         val id = entry.arguments?.getInt("id") ?: -1
-        val vm = crearVm { InstruccionesViewModel(repo, id) }
+        val vm = crearVm { InstruccionesViewModel(repo) }
         InstruccionesScreen(
             vm,
             onVolver = { nav.popBackStack() },
@@ -49,7 +49,7 @@ fun NavGraphBuilder.estudianteGraph(nav: NavHostController, container: AppContai
     // 16 · Preguntas (una sola ruta; la pregunta actual vive en el ViewModel)
     composable(Rutas.PREGUNTA, arguments = idEntero) { entry ->
         val id = entry.arguments?.getInt("id") ?: -1
-        val vm = crearVm { PreguntasViewModel(repo, id) }
+        val vm = crearVm { PreguntasViewModel(repo) }
         PreguntasScreen(
             vm,
             onFinalizada = { nav.irLimpiando(Rutas.FINALIZACION) },

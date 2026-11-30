@@ -2,6 +2,7 @@ package com.psicoevalua.mpaz.ui.psicologo.detalle
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,16 +24,24 @@ fun DetalleScreen(
     onEditar: (Int) -> Unit
 ) {
     val actual by vm.instrumento.collectAsState()
+    val cargando by vm.cargando.collectAsState()
+    val error by vm.error.collectAsState()
     val i = actual
     PantallaBase(i?.nombre ?: "Instrumento", onVolver = onVolver) {
         if (i == null) {
-            Text("No se encontró el instrumento.")
+            Text(if (cargando) "Cargando…" else error ?: "No se encontró el instrumento.")
             return@PantallaBase
+        }
+        error?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+        if (cargando) {
+            CircularProgressIndicator()
         }
         ChipEstado(i.estado)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Tipo: ${i.tipo}", style = MaterialTheme.typography.bodyLarge)
-            Text("Nivel: ${i.nivelEdad} · ${i.minutos} min · ${i.preguntas.size} ítems", style = MaterialTheme.typography.bodyLarge)
+            Text("Nivel: ${i.nivelEdad} · ${i.minutos} min · ${i.totalPreguntas} ítems", style = MaterialTheme.typography.bodyLarge)
             Text("Escala: ${i.escalaTexto}", style = MaterialTheme.typography.bodyLarge)
         }
 

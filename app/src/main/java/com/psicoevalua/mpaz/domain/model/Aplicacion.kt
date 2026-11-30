@@ -16,5 +16,8 @@ data class Aplicacion(
     val inicio: Long? = null,
     val fin: Long? = null,
     val respuestas: List<Respuesta> = emptyList(),
-    val observaciones: List<Observacion> = emptyList()
+    val observaciones: List<Observacion> = emptyList(),
+    /** Conteo que entrega el listado del backend (no incluye las respuestas). */
+    val respondidas: Int = respuestas.size,
+    val totalPreguntas: Int = 0
 )

@@ -2,8 +2,7 @@ package com.psicoevalua.mpaz.ui.psicologo.inicio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.psicoevalua.mpaz.data.memory.RepositorioPsicologo
-import com.psicoevalua.mpaz.data.session.SessionManager
+import com.psicoevalua.mpaz.data.RepositorioPsicologo
 import com.psicoevalua.mpaz.domain.model.EstadoAplicacion
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,12 +18,11 @@ data class InicioUiState(
 )
 
 class InicioViewModel(
-    private val repositorio: RepositorioPsicologo,
-    private val sessionManager: SessionManager
+    private val repositorio: RepositorioPsicologo
 ) : ViewModel() {
 
     val estado: StateFlow<InicioUiState> =
-        combine(repositorio.usuarioActivo, repositorio.aplicaciones()) { usuario, lista ->
+        combine(repositorio.usuarioActivo, repositorio.aplicaciones) { usuario, lista ->
             fun cuenta(e: EstadoAplicacion) = lista.count { it.aplicacion.estado == e }
             InicioUiState(
                 nombre = usuario?.nombreVisible ?: "",
@@ -34,10 +32,9 @@ class InicioViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())
 
-    /** Borra solo la sesión de DataStore; los datos en memoria se conservan (RF-21). */
+    /** Borra el token guardado y la caché de la sesión. */
     fun cerrarSesion(onListo: () -> Unit) {
         viewModelScope.launch {
-            sessionManager.cerrarSesion()
             repositorio.cerrarSesion()
             onListo()
         }

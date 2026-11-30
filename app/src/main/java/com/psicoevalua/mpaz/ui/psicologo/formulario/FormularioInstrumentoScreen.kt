@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,6 +38,12 @@ fun FormularioInstrumentoScreen(
         titulo = if (vm.esEdicion) "Editar instrumento" else "Nuevo instrumento",
         onVolver = onVolver
     ) {
+        if (s.cargando) {
+            CircularProgressIndicator()
+            Text("Cargando instrumento…")
+            return@PantallaBase
+        }
+
         Campo("Nombre", s.nombre, vm::onNombre)
         Campo("Tipo (ej. Cuestionario educativo)", s.tipo, vm::onTipo)
         Campo("Nivel de edad (ej. 5.º a 8.º básico)", s.nivelEdad, vm::onNivelEdad)
@@ -104,7 +111,11 @@ fun FormularioInstrumentoScreen(
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
 
-        BotonGrande("Guardar", onClick = { vm.guardar(onGuardado) }, enabled = s.puedeGuardar)
+        BotonGrande(
+            texto = if (s.guardando) "Guardando…" else "Guardar",
+            onClick = { vm.guardar(onGuardado) },
+            enabled = s.puedeGuardar
+        )
     }
 }
 

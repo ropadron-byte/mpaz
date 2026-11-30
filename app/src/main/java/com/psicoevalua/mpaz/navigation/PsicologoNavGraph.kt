@@ -53,19 +53,14 @@ fun NavGraphBuilder.psicologoGraph(nav: NavHostController, container: AppContain
 
     // 02 · Login (único sin protección: aquí se inicia la sesión)
     composable(Rutas.LOGIN) {
-        val vm = crearVm {
-            LoginViewModel(
-                container.usuarioDao, container.passwordHasher, container.sessionManager,
-                repo, container::asegurarSemilla
-            )
-        }
+        val vm = crearVm { LoginViewModel(repo) }
         LoginScreen(vm, onVolver = { nav.popBackStack() }, onExito = { nav.irLimpiando(Rutas.INICIO) })
     }
 
     // 03 · Inicio
     composable(Rutas.INICIO) {
         Protegida(container, nav) {
-            val vm = crearVm { InicioViewModel(repo, container.sessionManager) }
+            val vm = crearVm { InicioViewModel(repo) }
             InicioScreen(
                 vm,
                 onNueva = { nav.navigate(Rutas.nuevaAplicacion()) },

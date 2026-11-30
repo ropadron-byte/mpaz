@@ -2,7 +2,7 @@ package com.psicoevalua.mpaz.ui.psicologo.monitor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.psicoevalua.mpaz.data.memory.RepositorioPsicologo
+import com.psicoevalua.mpaz.data.RepositorioPsicologo
 import com.psicoevalua.mpaz.domain.model.AplicacionVista
 import com.psicoevalua.mpaz.domain.model.EstadoAplicacion
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +27,7 @@ data class MonitorUiState(
 class MonitorViewModel(repositorio: RepositorioPsicologo) : ViewModel() {
     private val filtro = MutableStateFlow(FiltroMonitor.TODAS)
 
-    val estado: StateFlow<MonitorUiState> = combine(filtro, repositorio.aplicaciones()) { f, lista ->
+    val estado: StateFlow<MonitorUiState> = combine(filtro, repositorio.aplicaciones) { f, lista ->
         MonitorUiState(f, lista.filter { f.estado == null || it.aplicacion.estado == f.estado })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MonitorUiState())
 

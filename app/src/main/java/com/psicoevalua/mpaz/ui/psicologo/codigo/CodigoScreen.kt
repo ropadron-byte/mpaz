@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun CodigoScreen(vm: CodigoViewModel, onVolver: () -> Unit, onMonitor: () -> Unit) {
-    val v by vm.vista.collectAsState()
+    val s by vm.estado.collectAsState()
     val contexto = LocalContext.current
     val portapapeles = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -53,47 +53,75 @@ fun CodigoScreen(vm: CodigoViewModel, onVolver: () -> Unit, onMonitor: () -> Uni
     }
 
     PantallaBase("Código de acceso", onVolver = onVolver) {
-        val vista = v
+        val vista = s.vista
         if (vista == null) {
             Text("Cargando…")
             return@PantallaBase
         }
         val app = vista.aplicacion
-        val vencido = app.estado == EstadoAplicacion.PENDIENTE && ahora > app.venceEn
+        val sinCodigo = app.codigo.isBlank()
+        val vencido = !sinCodigo && ahora > app.venceEn
+        val puedeGenerar = app.estado == EstadoAplicacion.PENDIENTE && (sinCodigo || vencido)
 
         Text(
             "${vista.instrumento.nombre} · ${vista.estudiante.id}",
             style = MaterialTheme.typography.titleMedium
         )
-        // El código es lo más importante de la pantalla: grande, en el color de marca y con aire entre letras.
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                app.codigo,
-                modifier = Modifier.padding(vertical = Spacing.lg, horizontal = Spacing.md),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.displayMedium.copy(letterSpacing = 4.sp),
-                color = MaterialTheme.colorScheme.primary
-            )
+
+        if (!sinCodigo) {
+            // El código es lo más importante de la pantalla: grande, en el color de marca y con aire entre letras.
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    app.codigo,
+                    modifier = Modifier.padding(vertical = Spacing.lg, horizontal = Spacing.md),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.displayMedium.copy(letterSpacing = 4.sp),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
+
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Estado:", style = MaterialTheme.typography.bodyLarge)
             ChipEstado(app.estado)
         }
-        Text(
-            if (vencido) "El código venció a las ${app.venceEn.formatoHora()}."
-            else "Vence a las ${app.venceEn.formatoHora()} (30 min) · un solo uso.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (vencido) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-        )
 
-        if (vencido) {
-            BotonGrande("Generar nuevo código", onClick = { vm.renovar() })
-        } else {
+        when {
+            sinCodigo ->
+                Text(
+                    "Por seguridad, el código no se puede volver a mostrar. Genera uno nuevo para el estudiante.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            vencido ->
+                Text(
+                    "El código venció a las ${app.venceEn.formatoHora()}.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.error
+                )
+            else ->
+                Text(
+                    "Vence a las ${app.venceEn.formatoHora()} (30 min) · un solo uso.",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+        }
+
+        s.error?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
+
+        if (puedeGenerar) {
+            BotonGrande(
+                texto = if (s.generando) "Generando…" else "Generar nuevo código",
+                onClick = { vm.renovar() },
+                enabled = !s.generando
+            )
+        } else if (!sinCodigo && !vencido) {
             BotonGrande("Copiar código", onClick = {
                 scope.launch {
                     portapapeles.setClipEntry(ClipEntry(ClipData.newPlainText("codigo", app.codigo)))
@@ -101,6 +129,7 @@ fun CodigoScreen(vm: CodigoViewModel, onVolver: () -> Unit, onMonitor: () -> Uni
                 Toast.makeText(contexto, "Código copiado", Toast.LENGTH_SHORT).show()
             })
         }
+
         BotonGrande("Ir al monitor", onMonitor, variante = VarianteBoton.SECUNDARIO)
     }
 }

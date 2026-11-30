@@ -18,5 +18,7 @@ data class Instrumento(
     val instrucciones: String,
     val preguntas: List<Pregunta>,
     val regla: ReglaPuntaje?,
-    val permitePuntaje: Boolean
+    val permitePuntaje: Boolean,
+    /** El backend entrega el conteo aunque el listado no incluya las preguntas. */
+    val totalPreguntas: Int = preguntas.size
 )

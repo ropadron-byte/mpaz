@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,19 +50,33 @@ fun PreguntasScreen(vm: PreguntasViewModel, onFinalizada: () -> Unit, onSalir: (
     // «Atrás» del sistema retrocede una pregunta; no deja salir a medias por accidente.
     BackHandler { vm.anterior() }
 
+    if (s.cargando) {
+        PantallaBase("Preguntas") {
+            CircularProgressIndicator()
+            Text("Cargando tu actividad…", style = MaterialTheme.typography.titleMedium)
+        }
+        return
+    }
+
     if (pregunta == null) {
         PantallaBase("Preguntas") {
-            Text("No encontramos tu actividad. Pide ayuda a tu psicólogo.", style = MaterialTheme.typography.titleMedium)
+            Text(
+                s.error ?: "No encontramos tu actividad. Pide ayuda a tu psicólogo.",
+                style = MaterialTheme.typography.titleMedium
+            )
             BotonGrande("Salir", onClick = onSalir)
         }
         return
     }
 
     PantallaBase("Pregunta ${s.indice + 1} de ${s.total}") {
-        BarraProgreso((s.indice + 1).toFloat() / s.total)
+        BarraProgreso(if (s.total == 0) 0f else (s.indice + 1).toFloat() / s.total)
         Text("«${pregunta.texto}»", style = MaterialTheme.typography.titleLarge)
         pregunta.opciones.forEachIndexed { i, texto ->
             Opcion(texto, seleccionada = s.opcionActual == i, onClick = { vm.elegir(i) })
+        }
+        s.error?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BotonGrande(
@@ -70,8 +85,10 @@ fun PreguntasScreen(vm: PreguntasViewModel, onFinalizada: () -> Unit, onSalir: (
             )
             if (s.esUltima) {
                 BotonGrande(
-                    "Finalizar", onClick = { vm.finalizar(onFinalizada) },
-                    modifier = Modifier.weight(1f), enabled = s.todasRespondidas
+                    texto = if (s.finalizando) "Finalizando…" else "Finalizar",
+                    onClick = { vm.finalizar(onFinalizada) },
+                    modifier = Modifier.weight(1f),
+                    enabled = s.todasRespondidas && !s.finalizando
                 )
             } else {
                 BotonGrande(

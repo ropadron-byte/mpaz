@@ -26,8 +26,8 @@ import com.psicoevalua.mpaz.ui.componentes.VarianteBoton
 @Composable
 fun RevisionScreen(vm: RevisionViewModel, onVolver: () -> Unit, onObservacion: () -> Unit) {
     PantallaSegura() // bloquea capturas mientras se ven respuestas y puntaje
-    val r by vm.revision.collectAsState()
-    val revision = r
+    val s by vm.estado.collectAsState()
+    val revision = s.revision
     val suave = MaterialTheme.colorScheme.onSurfaceVariant
 
     PantallaBase(
@@ -35,7 +35,14 @@ fun RevisionScreen(vm: RevisionViewModel, onVolver: () -> Unit, onObservacion: (
         onVolver = onVolver
     ) {
         if (revision == null) {
-            Text("Cargando…")
+            if (s.cargando) {
+                Text("Cargando…")
+            } else {
+                Text(
+                    s.error ?: "No se pudo cargar la revisión.",
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             return@PantallaBase
         }
         val app = revision.vista.aplicacion
@@ -100,10 +107,18 @@ fun RevisionScreen(vm: RevisionViewModel, onVolver: () -> Unit, onObservacion: (
             }
         }
 
+        s.error?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
+
         BotonGrande(
-            texto = if (app.estado == EstadoAplicacion.REVISADA) "Ya fue revisada" else "Marcar como revisada",
+            texto = when {
+                s.marcando -> "Marcando…"
+                app.estado == EstadoAplicacion.REVISADA -> "Ya fue revisada"
+                else -> "Marcar como revisada"
+            },
             onClick = { vm.marcarRevisada() },
-            enabled = app.estado == EstadoAplicacion.FINALIZADA
+            enabled = app.estado == EstadoAplicacion.FINALIZADA && !s.marcando
         )
         BotonGrande("Registrar observación", onObservacion, variante = VarianteBoton.SECUNDARIO)
     }

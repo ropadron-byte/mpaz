@@ -1,59 +1,60 @@
 package com.psicoevalua.mpaz.di
 
 import android.content.Context
+import com.psicoevalua.mpaz.BuildConfig
 import com.psicoevalua.mpaz.core.CodigoGenerator
-import com.psicoevalua.mpaz.core.PasswordHasher
-import com.psicoevalua.mpaz.data.local.AppDatabase
-import com.psicoevalua.mpaz.data.local.Usuario
-import com.psicoevalua.mpaz.data.local.UsuarioDao
-import com.psicoevalua.mpaz.data.memory.DatosSemilla
-import com.psicoevalua.mpaz.data.memory.RepositorioEnMemoria
-import com.psicoevalua.mpaz.data.memory.RepositorioEstudiante
-import com.psicoevalua.mpaz.data.memory.RepositorioPsicologo
+import com.psicoevalua.mpaz.data.RepositorioEstudiante
+import com.psicoevalua.mpaz.data.RepositorioPsicologo
+import com.psicoevalua.mpaz.data.remote.ApiService
+import com.psicoevalua.mpaz.data.remote.AuthInterceptor
+import com.psicoevalua.mpaz.data.remote.RepositorioRemoto
 import com.psicoevalua.mpaz.data.session.SessionManager
-import com.psicoevalua.mpaz.domain.PuntajeCalculator
-import com.psicoevalua.mpaz.domain.model.Rol
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
-/** Singleton creado por MpazApplication. UN SOLO repositorio en memoria, expuesto con dos interfaces. */
+/**
+ * Dependencias de la app: un solo [RepositorioRemoto] expuesto con las dos interfaces.
+ * Las lecturas se cachean en `StateFlow`; las escrituras van a la API de Railway.
+ */
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
-    val baseDatos: AppDatabase = AppDatabase.obtener(appContext)
-    val usuarioDao: UsuarioDao = baseDatos.usuarioDao()
     val sessionManager = SessionManager(appContext)
-    val passwordHasher = PasswordHasher()
     val codigoGenerator = CodigoGenerator()
-    val puntajeCalculator = PuntajeCalculator()
 
-    private val repositorio = RepositorioEnMemoria(puntajeCalculator, codigoGenerator)
+    private val json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+        encodeDefaults = true
+        coerceInputValues = true
+    }
+
+    private val cliente: OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor(AuthInterceptor(sessionManager::tokenParaRuta))
+        .addInterceptor(
+            HttpLoggingInterceptor().apply {
+                level = if (BuildConfig.DEBUG) {
+                    HttpLoggingInterceptor.Level.BASIC
+                } else {
+                    HttpLoggingInterceptor.Level.NONE
+                }
+            }
+        )
+        .build()
+
+    private val api: ApiService = Retrofit.Builder()
+        .baseUrl(BuildConfig.BASE_URL)
+        .client(cliente)
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+        .create(ApiService::class.java)
+
+    private val repositorio = RepositorioRemoto(api, sessionManager)
+
     val repositorioPsicologo: RepositorioPsicologo = repositorio
     val repositorioEstudiante: RepositorioEstudiante = repositorio
-
-    private val mutex = Mutex()
-
-    init {
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { asegurarSemilla() }
-    }
-
-    /** Siembra el psicólogo demo en Room una única vez (RF-18, RF-19). Se puede llamar muchas veces. */
-    suspend fun asegurarSemilla() = mutex.withLock {
-        if (usuarioDao.contar() == 0) {
-            val hash = withContext(Dispatchers.Default) { passwordHasher.hash(DatosSemilla.CLAVE_DEMO) }
-            usuarioDao.insertar(
-                Usuario(
-                    nombreUsuario = DatosSemilla.USUARIO_DEMO,
-                    nombreVisible = DatosSemilla.NOMBRE_DEMO,
-                    hashContrasena = hash,
-                    rol = Rol.PSICOLOGO.name
-                )
-            )
-        }
-    }
 }

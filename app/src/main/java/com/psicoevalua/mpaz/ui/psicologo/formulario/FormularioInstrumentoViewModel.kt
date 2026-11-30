@@ -1,7 +1,9 @@
 package com.psicoevalua.mpaz.ui.psicologo.formulario
 
 import androidx.lifecycle.ViewModel
-import com.psicoevalua.mpaz.data.memory.RepositorioPsicologo
+import androidx.lifecycle.viewModelScope
+import com.psicoevalua.mpaz.data.RepositorioPsicologo
+import com.psicoevalua.mpaz.data.remote.ApiException
 import com.psicoevalua.mpaz.domain.model.EstadoInstrumento
 import com.psicoevalua.mpaz.domain.model.Instrumento
 import com.psicoevalua.mpaz.domain.model.Pregunta
@@ -10,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class FormularioUiState(
     val nombre: String = "",
@@ -21,19 +24,21 @@ data class FormularioUiState(
     val estado: EstadoInstrumento = EstadoInstrumento.NO_DISPONIBLE,
     val preguntas: List<Pregunta> = emptyList(),
     val preguntasBloqueadas: Boolean = false,
+    val cargando: Boolean = false,
+    val guardando: Boolean = false,
     val error: String? = null
 ) {
     val minutosNumero: Int? get() = minutos.toIntOrNull()?.takeIf { it > 0 }
 
     val puedeGuardar: Boolean
-        get() = nombre.isNotBlank() && tipo.isNotBlank() && nivelEdad.isNotBlank() &&
-                minutosNumero != null && instrucciones.isNotBlank()
+        get() = !cargando && !guardando && nombre.isNotBlank() && tipo.isNotBlank() &&
+                nivelEdad.isNotBlank() && minutosNumero != null && instrucciones.isNotBlank()
 }
 
 /**
  * Sirve para crear (instrumentoId = null) y para modificar un instrumento existente.
- * Si el instrumento ya tiene aplicaciones iniciadas, sus preguntas no se pueden cambiar:
- * las respuestas ya guardadas dejarían de coincidir.
+ * Al editar se carga el detalle completo desde la API. Si el instrumento ya tiene aplicaciones
+ * iniciadas, sus preguntas no se pueden cambiar: las respuestas guardadas dejarían de coincidir.
  */
 class FormularioInstrumentoViewModel(
     private val repositorio: RepositorioPsicologo,
@@ -49,27 +54,48 @@ class FormularioInstrumentoViewModel(
         )
     }
 
-    private val original: Instrumento? =
-        instrumentoId?.let { id -> repositorio.instrumentos().firstOrNull { it.id == id } }
+    private val idOriginal: Int? = instrumentoId
+    private var original: Instrumento? = null
 
-    val esEdicion: Boolean = original != null
+    val esEdicion: Boolean = instrumentoId != null
 
     private val _estado = MutableStateFlow(
-        original?.let {
-            FormularioUiState(
-                nombre = it.nombre,
-                tipo = it.tipo,
-                nivelEdad = it.nivelEdad,
-                minutos = it.minutos.toString(),
-                escalaTexto = it.escalaTexto,
-                instrucciones = it.instrucciones,
-                estado = it.estado,
-                preguntas = it.preguntas,
-                preguntasBloqueadas = repositorio.tieneAplicacionesIniciadas(it.id)
-            )
-        } ?: FormularioUiState()
+        if (esEdicion) FormularioUiState(cargando = true) else FormularioUiState()
     )
     val estado: StateFlow<FormularioUiState> = _estado.asStateFlow()
+
+    init {
+        if (instrumentoId != null) cargar(instrumentoId)
+    }
+
+    private fun cargar(id: Int) {
+        viewModelScope.launch {
+            try {
+                val detalle = repositorio.detalleInstrumento(id)
+                if (detalle == null) {
+                    _estado.update {
+                        it.copy(cargando = false, error = "No se encontró el instrumento.")
+                    }
+                    return@launch
+                }
+                original = detalle
+                _estado.value = FormularioUiState(
+                    nombre = detalle.nombre,
+                    tipo = detalle.tipo,
+                    nivelEdad = detalle.nivelEdad,
+                    minutos = detalle.minutos.toString(),
+                    escalaTexto = detalle.escalaTexto,
+                    instrucciones = detalle.instrucciones,
+                    estado = detalle.estado,
+                    preguntas = detalle.preguntas,
+                    preguntasBloqueadas = repositorio.tieneAplicacionesIniciadas(detalle.id),
+                    cargando = false
+                )
+            } catch (e: ApiException) {
+                _estado.update { it.copy(cargando = false, error = e.message) }
+            }
+        }
+    }
 
     fun onNombre(v: String) = _estado.update { it.copy(nombre = v.take(80), error = null) }
     fun onTipo(v: String) = _estado.update { it.copy(tipo = v.take(60), error = null) }
@@ -110,6 +136,10 @@ class FormularioInstrumentoViewModel(
         val minutos = e.minutosNumero
         if (!e.puedeGuardar || minutos == null) return
 
+        if (esEdicion && original == null) {
+            _estado.update { it.copy(error = "No se pudo cargar el instrumento. Vuelve a intentarlo.") }
+            return
+        }
         if (e.preguntas.any { it.texto.isBlank() }) {
             _estado.update { it.copy(error = "Hay preguntas sin texto. Complétalas o quítalas.") }
             return
@@ -128,7 +158,7 @@ class FormularioInstrumentoViewModel(
             ?: if (e.estado == EstadoInstrumento.PENDIENTE_AUTORIZACION) null else REGLA_DEFECTO
 
         val datos = Instrumento(
-            id = original?.id ?: 0, // al crear, el repositorio asigna el id real
+            id = idOriginal ?: 0, // al crear, el backend asigna el id real
             nombre = e.nombre.trim(),
             tipo = e.tipo.trim(),
             nivelEdad = e.nivelEdad.trim(),
@@ -138,14 +168,24 @@ class FormularioInstrumentoViewModel(
             instrucciones = e.instrucciones.trim(),
             preguntas = preguntas,
             regla = regla,
-            permitePuntaje = regla != null
+            permitePuntaje = regla != null,
+            totalPreguntas = preguntas.size
         )
 
-        try {
-            if (original == null) repositorio.crearInstrumento(datos) else repositorio.modificarInstrumento(datos)
-            onListo()
-        } catch (ex: Exception) {
-            _estado.update { it.copy(error = ex.message ?: "No se pudo guardar el instrumento.") }
+        viewModelScope.launch {
+            _estado.update { it.copy(guardando = true, error = null) }
+            try {
+                if (idOriginal == null) repositorio.crearInstrumento(datos)
+                else repositorio.modificarInstrumento(datos)
+                _estado.update { it.copy(guardando = false) }
+                onListo()
+            } catch (ex: ApiException) {
+                _estado.update { it.copy(guardando = false, error = ex.message) }
+            } catch (ex: Exception) {
+                _estado.update {
+                    it.copy(guardando = false, error = ex.message ?: "No se pudo guardar el instrumento.")
+                }
+            }
         }
     }
 }

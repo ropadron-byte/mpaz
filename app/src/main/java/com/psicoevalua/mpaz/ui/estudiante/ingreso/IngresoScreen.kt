@@ -67,7 +67,11 @@ fun IngresoScreen(vm: IngresoViewModel, onVolver: () -> Unit, onValido: (Int) ->
                 keyboardActions = KeyboardActions(onDone = { vm.entrar(onValido) }),
                 modifier = Modifier.fillMaxWidth()
             )
-            BotonGrande("Entrar", onClick = { vm.entrar(onValido) })
+            BotonGrande(
+                texto = if (s.cargando) "Validando…" else "Entrar",
+                onClick = { vm.entrar(onValido) },
+                enabled = !s.cargando
+            )
         }
     }
 }

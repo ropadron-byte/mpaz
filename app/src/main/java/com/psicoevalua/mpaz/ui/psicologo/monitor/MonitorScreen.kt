@@ -68,8 +68,8 @@ fun MonitorScreen(
 @Composable
 private fun TarjetaAplicacion(v: AplicacionVista, onVerCodigo: (Int) -> Unit, onRevisar: (Int) -> Unit) {
     val app = v.aplicacion
-    val total = v.instrumento.preguntas.size
-    val respondidas = app.respuestas.size
+    val total = v.instrumento.totalPreguntas
+    val respondidas = app.respondidas
     val suave = MaterialTheme.colorScheme.onSurfaceVariant
 
     // Mientras el estudiante responde no hay nada que abrir: la tarjeta no se muestra como tocable.

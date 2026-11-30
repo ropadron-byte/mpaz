@@ -22,7 +22,7 @@ fun MpazNavHost(container: AppContainer) {
         // 01b · Verificación de sesión (RF-20)
         composable(Rutas.VERIFICACION_SESION) {
             val vm = crearVm {
-                VerificacionSesionViewModel(container.sessionManager, container.usuarioDao, container.repositorioPsicologo)
+                VerificacionSesionViewModel(container.repositorioPsicologo)
             }
             VerificacionSesionScreen(vm, onDestino = { destino ->
                 nav.irLimpiando(if (destino == DestinoInicial.INICIO) Rutas.INICIO else Rutas.BIENVENIDA)

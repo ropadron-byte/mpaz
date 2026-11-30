@@ -30,6 +30,10 @@ fun NuevaAplicacionScreen(vm: NuevaAplicacionViewModel, onVolver: () -> Unit, on
         )
         Text("Solo identificadores ficticios.", style = MaterialTheme.typography.bodySmall)
         s.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        BotonGrande("Crear y generar código", onClick = { vm.crear(onCreada) }, enabled = s.listo)
+        BotonGrande(
+            texto = if (s.cargando) "Creando…" else "Crear y generar código",
+            onClick = { vm.crear(onCreada) },
+            enabled = s.listo
+        )
     }
 }

@@ -2,13 +2,8 @@ package com.psicoevalua.mpaz.ui.psicologo.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.psicoevalua.mpaz.core.PasswordHasher
-import com.psicoevalua.mpaz.data.local.UsuarioDao
-import com.psicoevalua.mpaz.data.memory.RepositorioPsicologo
-import com.psicoevalua.mpaz.data.session.SessionManager
-import com.psicoevalua.mpaz.domain.model.Rol
-import com.psicoevalua.mpaz.domain.model.UsuarioActivo
-import kotlinx.coroutines.Dispatchers
+import com.psicoevalua.mpaz.data.RepositorioPsicologo
+import com.psicoevalua.mpaz.data.remote.ApiException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +11,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 data class LoginUiState(
     val usuario: String = "",
@@ -29,12 +23,12 @@ data class LoginUiState(
     val bloqueado: Boolean get() = segundosBloqueo > 0
 }
 
+/**
+ * Autentica contra el backend. El bloqueo de 30 s tras 3 intentos fallidos es local (solo interfaz):
+ * evita reintentos rápidos y se reinicia al reabrir la app.
+ */
 class LoginViewModel(
-    private val usuarioDao: UsuarioDao,
-    private val passwordHasher: PasswordHasher,
-    private val sessionManager: SessionManager,
-    private val repositorio: RepositorioPsicologo,
-    private val asegurarSemilla: suspend () -> Unit
+    private val repositorio: RepositorioPsicologo
 ) : ViewModel() {
 
     private companion object {
@@ -69,7 +63,6 @@ class LoginViewModel(
 
         viewModelScope.launch {
             _estado.update { it.copy(cargando = true, error = null) }
-            asegurarSemilla()
 
             val ahora = System.currentTimeMillis()
             if (ahora < bloqueadoHasta) {
@@ -78,33 +71,39 @@ class LoginViewModel(
                 return@launch
             }
 
-            val usuario = usuarioDao.buscarPorNombre(e.usuario.trim())
-            val correcto = usuario != null && usuario.rol == Rol.PSICOLOGO.name &&
-                withContext(Dispatchers.Default) { passwordHasher.verify(e.clave, usuario.hashContrasena) }
-
-            if (usuario == null || !correcto) {
-                intentosFallidos++
-                if (intentosFallidos >= MAX_INTENTOS) {
-                    intentosFallidos = 0
-                    bloqueadoHasta = System.currentTimeMillis() + BLOQUEO_MS
-                    _estado.update { it.copy(cargando = false) }
-                    iniciarCuentaAtras((BLOQUEO_MS / 1000).toInt())
+            try {
+                repositorio.iniciarSesion(e.usuario.trim(), e.clave, e.mantener)
+                intentosFallidos = 0
+                _estado.update { it.copy(cargando = false, clave = "") }
+                onExito()
+            } catch (ex: ApiException) {
+                if (ex.http == 401) {
+                    registrarFallo()
                 } else {
-                    _estado.update {
-                        it.copy(
-                            cargando = false,
-                            error = "Usuario o contraseña incorrectos. Intentos restantes: ${MAX_INTENTOS - intentosFallidos}."
-                        )
-                    }
+                    _estado.update { it.copy(cargando = false, error = ex.message) }
                 }
-                return@launch
+            } catch (ex: Exception) {
+                _estado.update {
+                    it.copy(cargando = false, error = ex.message ?: "No se pudo iniciar sesión.")
+                }
             }
+        }
+    }
 
+    private fun registrarFallo() {
+        intentosFallidos++
+        if (intentosFallidos >= MAX_INTENTOS) {
             intentosFallidos = 0
-            repositorio.iniciarSesion(UsuarioActivo(usuario.id, usuario.nombreUsuario, usuario.nombreVisible))
-            if (e.mantener) sessionManager.guardarSesion(usuario.id, Rol.PSICOLOGO) else sessionManager.cerrarSesion()
-            _estado.update { it.copy(cargando = false, clave = "") }
-            onExito()
+            bloqueadoHasta = System.currentTimeMillis() + BLOQUEO_MS
+            _estado.update { it.copy(cargando = false) }
+            iniciarCuentaAtras((BLOQUEO_MS / 1000).toInt())
+        } else {
+            _estado.update {
+                it.copy(
+                    cargando = false,
+                    error = "Usuario o contraseña incorrectos. Intentos restantes: ${MAX_INTENTOS - intentosFallidos}."
+                )
+            }
         }
     }
 

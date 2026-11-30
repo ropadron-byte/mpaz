@@ -3,7 +3,7 @@ package com.psicoevalua.mpaz.ui.psicologo.historial
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.psicoevalua.mpaz.core.formatoFecha
-import com.psicoevalua.mpaz.data.memory.RepositorioPsicologo
+import com.psicoevalua.mpaz.data.RepositorioPsicologo
 import com.psicoevalua.mpaz.domain.model.AplicacionVista
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,7 +21,7 @@ data class HistorialUiState(
 class HistorialViewModel(repositorio: RepositorioPsicologo) : ViewModel() {
     private val busqueda = MutableStateFlow("")
 
-    val estado: StateFlow<HistorialUiState> = combine(busqueda, repositorio.aplicaciones()) { q, lista ->
+    val estado: StateFlow<HistorialUiState> = combine(busqueda, repositorio.aplicaciones) { q, lista ->
         val texto = q.trim()
         val filtradas = lista
             .filter { v ->

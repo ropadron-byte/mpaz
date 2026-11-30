@@ -1,5 +1,6 @@
 package com.psicoevalua.mpaz.ui.psicologo.resumen
 
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,9 +12,18 @@ import com.psicoevalua.mpaz.ui.componentes.Tarjeta
 @Composable
 fun ResumenScreen(vm: ResumenViewModel, onVolver: () -> Unit) {
     val lista by vm.resumen.collectAsState()
+    val cargando by vm.cargando.collectAsState()
+    val error by vm.error.collectAsState()
 
     PantallaBase("Resumen de resultados", subtitulo = "Aplicaciones finalizadas", onVolver = onVolver) {
-        if (lista.isEmpty()) {
+        if (cargando) {
+            CircularProgressIndicator()
+            Text("Calculando resumen…")
+        }
+        error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error)
+        }
+        if (!cargando && lista.isEmpty() && error == null) {
             Text(
                 "Aún no hay aplicaciones finalizadas para resumir.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant
