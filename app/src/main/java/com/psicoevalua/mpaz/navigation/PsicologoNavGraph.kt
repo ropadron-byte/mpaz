@@ -21,6 +21,8 @@ import com.psicoevalua.mpaz.ui.psicologo.codigo.CodigoScreen
 import com.psicoevalua.mpaz.ui.psicologo.codigo.CodigoViewModel
 import com.psicoevalua.mpaz.ui.psicologo.detalle.DetalleScreen
 import com.psicoevalua.mpaz.ui.psicologo.detalle.DetalleViewModel
+import com.psicoevalua.mpaz.ui.psicologo.formulario.FormularioInstrumentoScreen
+import com.psicoevalua.mpaz.ui.psicologo.formulario.FormularioInstrumentoViewModel
 import com.psicoevalua.mpaz.ui.psicologo.historial.HistorialScreen
 import com.psicoevalua.mpaz.ui.psicologo.historial.HistorialViewModel
 import com.psicoevalua.mpaz.ui.psicologo.inicio.InicioScreen
@@ -33,6 +35,10 @@ import com.psicoevalua.mpaz.ui.psicologo.nuevaaplicacion.NuevaAplicacionScreen
 import com.psicoevalua.mpaz.ui.psicologo.nuevaaplicacion.NuevaAplicacionViewModel
 import com.psicoevalua.mpaz.ui.psicologo.observacion.ObservacionScreen
 import com.psicoevalua.mpaz.ui.psicologo.observacion.ObservacionViewModel
+import com.psicoevalua.mpaz.ui.psicologo.perfil.PerfilScreen
+import com.psicoevalua.mpaz.ui.psicologo.perfil.PerfilViewModel
+import com.psicoevalua.mpaz.ui.psicologo.resumen.ResumenScreen
+import com.psicoevalua.mpaz.ui.psicologo.resumen.ResumenViewModel
 import com.psicoevalua.mpaz.ui.psicologo.revision.RevisionScreen
 import com.psicoevalua.mpaz.ui.psicologo.revision.RevisionViewModel
 
@@ -66,6 +72,8 @@ fun NavGraphBuilder.psicologoGraph(nav: NavHostController, container: AppContain
                 onCatalogo = { nav.navigate(Rutas.CATALOGO) },
                 onMonitor = { nav.navigate(Rutas.MONITOR) },
                 onHistorial = { nav.navigate(Rutas.HISTORIAL) },
+                onResumen = { nav.navigate(Rutas.RESUMEN) },
+                onPerfil = { nav.navigate(Rutas.PERFIL_PSICOLOGO) },
                 onAuditoria = { nav.navigate(Rutas.AUDITORIA) },
                 onSesionCerrada = { nav.irLimpiando(Rutas.BIENVENIDA) }
             )
@@ -76,7 +84,12 @@ fun NavGraphBuilder.psicologoGraph(nav: NavHostController, container: AppContain
     composable(Rutas.CATALOGO) {
         Protegida(container, nav) {
             val vm = crearVm { CatalogoViewModel(repo) }
-            CatalogoScreen(vm, onVolver = { nav.popBackStack() }, onDetalle = { nav.navigate(Rutas.detalle(it)) })
+            CatalogoScreen(
+                vm,
+                onVolver = { nav.popBackStack() },
+                onDetalle = { nav.navigate(Rutas.detalle(it)) },
+                onNuevo = { nav.navigate(Rutas.formularioInstrumento()) }
+            )
         }
     }
 
@@ -85,9 +98,30 @@ fun NavGraphBuilder.psicologoGraph(nav: NavHostController, container: AppContain
         val id = entry.arguments?.getInt("id") ?: -1
         Protegida(container, nav) {
             val vm = crearVm { DetalleViewModel(repo, id) }
-            DetalleScreen(vm, onVolver = { nav.popBackStack() }, onAplicar = { nav.navigate(Rutas.nuevaAplicacion(it)) })
+            DetalleScreen(
+                vm,
+                onVolver = { nav.popBackStack() },
+                onAplicar = { nav.navigate(Rutas.nuevaAplicacion(it)) },
+                onEditar = { nav.navigate(Rutas.formularioInstrumento(it)) }
+            )
         }
     }
+
+        // Formulario de instrumento (crear o editar)
+        composable(
+            Rutas.FORMULARIO_INSTRUMENTO,
+            arguments = listOf(navArgument("instrumentoId") { type = NavType.IntType; defaultValue = -1 })
+        ) { entry ->
+            val id = entry.arguments?.getInt("instrumentoId")?.takeIf { it >= 0 }
+            Protegida(container, nav) {
+                val vm = crearVm { FormularioInstrumentoViewModel(repo, id) }
+                FormularioInstrumentoScreen(
+                    vm,
+                    onVolver = { nav.popBackStack() },
+                    onGuardado = { nav.popBackStack() }
+                )
+            }
+        }
 
     // 06 · Nueva aplicación (instrumentoId opcional)
     composable(
@@ -156,6 +190,26 @@ fun NavGraphBuilder.psicologoGraph(nav: NavHostController, container: AppContain
         Protegida(container, nav) {
             val vm = crearVm { HistorialViewModel(repo) }
             HistorialScreen(vm, onVolver = { nav.popBackStack() }, onRevisar = { nav.navigate(Rutas.revision(it)) })
+        }
+    }
+
+    // Resumen de resultados
+    composable(Rutas.RESUMEN) {
+        Protegida(container, nav) {
+            val vm = crearVm { ResumenViewModel(repo) }
+            ResumenScreen(vm, onVolver = { nav.popBackStack() })
+        }
+    }
+
+    // Perfil del psicólogo
+    composable(Rutas.PERFIL_PSICOLOGO) {
+        Protegida(container, nav) {
+            val vm = crearVm { PerfilViewModel(repo, container.sessionManager) }
+            PerfilScreen(
+                vm,
+                onVolver = { nav.popBackStack() },
+                onSesionCerrada = { nav.irLimpiando(Rutas.BIENVENIDA) }
+            )
         }
     }
 

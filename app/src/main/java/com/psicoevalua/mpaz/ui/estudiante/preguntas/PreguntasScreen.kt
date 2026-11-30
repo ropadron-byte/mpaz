@@ -1,6 +1,7 @@
 package com.psicoevalua.mpaz.ui.estudiante.preguntas
 
 import androidx.activity.compose.BackHandler
+import com.psicoevalua.mpaz.ui.componentes.PantallaSegura
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,6 +42,7 @@ import com.psicoevalua.mpaz.ui.theme.Spacing
 /** Pantalla 16 · Pregunta n de N (RF-12). Nunca muestra puntajes ni resultados. */
 @Composable
 fun PreguntasScreen(vm: PreguntasViewModel, onFinalizada: () -> Unit, onSalir: () -> Unit) {
+    PantallaSegura() // el alumno no puede sacar capturas de las preguntas
     val s by vm.estado.collectAsState()
     val pregunta = s.actual
 

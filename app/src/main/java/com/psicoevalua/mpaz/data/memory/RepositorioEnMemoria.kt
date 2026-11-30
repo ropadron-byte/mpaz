@@ -22,7 +22,8 @@ class RepositorioEnMemoria(
         const val VIGENCIA_CODIGO_MS = 30 * 60 * 1000L
     }
 
-    private val catalogo = DatosSemilla.instrumentos
+    private val _catalogo = MutableStateFlow(DatosSemilla.instrumentos)
+    private val catalogo: List<Instrumento> get() = _catalogo.value
     private val alumnos = DatosSemilla.estudiantes
     private val _aplicaciones = MutableStateFlow(DatosSemilla.aplicaciones(codigos))
     private val _auditoria = MutableStateFlow<List<RegistroAuditoria>>(emptyList())
@@ -76,6 +77,29 @@ class RepositorioEnMemoria(
 
     override fun instrumentos(): List<Instrumento> = catalogo
     override fun estudiantes(): List<Estudiante> = alumnos
+
+    override fun catalogo(): Flow<List<Instrumento>> = _catalogo.asStateFlow()
+
+    override fun crearInstrumento(nuevo: Instrumento): Instrumento {
+        val usuario = exigirUsuario()
+        require(nuevo.nombre.isNotBlank()) { "El instrumento necesita un nombre" }
+        val id = (catalogo.maxOfOrNull { it.id } ?: 0) + 1
+        val creado = nuevo.copy(id = id)
+        _catalogo.update { it + creado }
+        auditar(usuario, "Creó el instrumento ${creado.nombre}")
+        return creado
+    }
+
+    override fun modificarInstrumento(editado: Instrumento) {
+        val usuario = exigirUsuario()
+        require(editado.nombre.isNotBlank()) { "El instrumento necesita un nombre" }
+        if (catalogo.none { it.id == editado.id }) return
+        _catalogo.update { lista -> lista.map { if (it.id == editado.id) editado else it } }
+        auditar(usuario, "Modificó el instrumento ${editado.nombre}")
+    }
+
+    override fun tieneAplicacionesIniciadas(instrumentoId: Int): Boolean =
+        _aplicaciones.value.any { it.instrumentoId == instrumentoId && it.estado != EstadoAplicacion.PENDIENTE }
 
     override fun detalleInstrumento(id: Int): Instrumento? {
         val usuario = exigirUsuario()
